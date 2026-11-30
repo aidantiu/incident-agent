@@ -22,15 +22,15 @@ const (
 
 // fakeGitHub is a small stateful GitHub: labels, issues, refs, one file, pull requests, comments.
 type fakeGitHub struct {
-	mu       sync.Mutex
-	t        *testing.T
-	file     string // values.yaml content on main
-	labels   map[string]bool
-	issues   []map[string]any
-	refs     map[string]bool
-	prs      []map[string]any
-	comments []string
-	commits  []map[string]string
+	mu         sync.Mutex
+	t          *testing.T
+	file       string // values.yaml content on main
+	labels     map[string]bool
+	issues     []map[string]any
+	refs       map[string]bool
+	prs        []map[string]any
+	comments   []string
+	commits    []map[string]string
 	failIssues bool
 }
 
@@ -108,7 +108,9 @@ func (f *fakeGitHub) handler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func itoa(i int) string { return strings.TrimSpace(strings.Replace(string(rune('0'+i)), "\x00", "", -1)) }
+func itoa(i int) string {
+	return strings.TrimSpace(strings.Replace(string(rune('0'+i)), "\x00", "", -1))
+}
 
 func target() *gitrevert.Target {
 	return &gitrevert.Target{Env: "staging", File: "apps/podinfo/staging/values.yaml", From: tagNew, To: tagOld, Branch: "agent/revert-staging-bbbbbbbb",
