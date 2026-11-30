@@ -31,8 +31,11 @@ func Plain(s string) string {
 		}
 		return r
 	}, s)
+	// "@sha256:" is part of an image reference (tag@digest), not a mention: keep it copyable.
+	const keep = "\x00DIGEST\x00"
+	s = strings.ReplaceAll(s, "@sha256:", keep)
 	r := strings.NewReplacer("<", "&lt;", ">", "&gt;", "@", "@\u200b", "#", "#\u200b", "`", "'", "|", "\\|")
-	return r.Replace(s)
+	return strings.ReplaceAll(r.Replace(s), keep, "@sha256:")
 }
 
 func fence(s string) string { return strings.ReplaceAll(s, "```", "'''") }
