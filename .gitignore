@@ -1,0 +1,5 @@
+/incident-agent
+*.pem
+*.key
+*.test
+.env

@@ -1,0 +1,12 @@
+# gitleaks configuration: every default rule, plus one narrow allowlist for a FAKE value used as redaction test input.
+title = "incident-agent"
+
+[extend]
+useDefault = true
+
+# Both conditions must hold: only this test file, only this made-up value (a real secret anywhere else still alerts).
+[[allowlists]]
+description = "fake token used as an input of the redaction tests"
+condition = "AND"
+paths = ['''(^|/)internal/evidence/evidence_test\.go$''']
+regexes = ['''abc123def456ghi789''']
