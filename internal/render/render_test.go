@@ -68,3 +68,10 @@ func TestPlainKeepsImageReferencesCopyable(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+func TestRevertBodyNamesTheRealChecks(t *testing.T) {
+	b := RevertBody(&gitrevert.Target{Env: "staging", From: "sha-aaaaaaaa@sha256:" + strings.Repeat("a", 64), To: "sha-bbbbbbbb@sha256:" + strings.Repeat("b", 64), File: "apps/podinfo/staging/values.yaml"})
+	if !strings.Contains(b, "agent-pr-guard") || strings.Contains(b, "bot-path-guard") || !strings.Contains(b, "Closes {ISSUE}") {
+		t.Fatalf("%s", b)
+	}
+}

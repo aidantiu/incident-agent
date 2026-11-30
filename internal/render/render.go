@@ -114,7 +114,7 @@ func RevertTitle(t *gitrevert.Target) string {
 }
 
 func RevertBody(t *gitrevert.Target) string {
-	return fmt.Sprintf("Reverts the %s digest to the previous one.\n\n- From: `%s` (commit %.8s)\n- To: `%s` (commit %.8s)\n- File: `%s` (one line)\n\nCloses {ISSUE}. Proposed by the incident agent; checks verify-digest and bot-path-guard apply, and a human approval is required.\n",
+	return fmt.Sprintf("Reverts the %s digest to the previous one.\n\n- From: `%s` (commit %.8s)\n- To: `%s` (commit %.8s)\n- File: `%s` (one line)\n\nCloses {ISSUE}. Proposed by the incident agent; checks verify-digest and agent-pr-guard apply, and the owner's approval is required.\n",
 		t.Env, t.From, t.FromCommit.SHA, t.To, t.ToCommit.SHA, t.File)
 }
 
