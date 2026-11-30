@@ -2,7 +2,7 @@
 
 Triage agent for [platform-gitops](https://github.com/aidantiu/platform-gitops): an Alertmanager alert or an aborted release becomes an incident issue with cited evidence, a revert pull request when a revert is the right fix, and one Telegram message. **Read-only: its only writes are an issue, a PR and a message; it never merges and never touches the cluster.**
 
-Design: [docs/05-ai-pipeline.md](https://github.com/aidantiu/platform-gitops/blob/main/docs/05-ai-pipeline.md) and [ADR-0021](https://github.com/aidantiu/platform-gitops/blob/main/docs/adr/0021-incident-agent-design.md) in platform-gitops. Status: phase 5 wave B (agent and tests; no live publishers yet, runs with `DRY_RUN=true`).
+Design: [docs/05-ai-pipeline.md](https://github.com/aidantiu/platform-gitops/blob/main/docs/05-ai-pipeline.md) and [ADR-0021](https://github.com/aidantiu/platform-gitops/blob/main/docs/adr/0021-incident-agent-design.md) in platform-gitops. Status: phase 5 wave D (live publishers: issue, revert PR, Telegram; `DRY_RUN=true` still prints instead of writing).
 
 ## How it works
 
