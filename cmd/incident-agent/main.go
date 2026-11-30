@@ -116,9 +116,7 @@ func replayCmd(args []string) error {
 
 func serve() error {
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
-	if env("DRY_RUN", "true") != "true" {
-		return errors.New("DRY_RUN=false needs the live publishers (issue, pull request, Telegram), which this version does not have yet")
-	}
+	dry := env("DRY_RUN", "true") == "true"
 	token, err := readFile(env("WEBHOOK_TOKEN_FILE", "/etc/incident-agent/webhook-token"))
 	if err != nil || token == "" {
 		return fmt.Errorf("webhook token: %v", err)
@@ -152,8 +150,24 @@ func serve() error {
 		an = c
 	}
 	m := metrics.New()
+	var pub publish.Publisher = publish.DryRun{W: os.Stdout}
+	if !dry {
+		if multi.Git == nil {
+			return errors.New("DRY_RUN=false needs GITHUB_APP_ID (the issue and the revert PR are written with the App)")
+		}
+		live := publish.Live{GH: &publish.GitHub{BaseURL: multi.Git.BaseURL, Repo: multi.Git.Repo, Token: multi.Git.Token, HC: hc}, Log: log,
+			Done: func(r string) { m.Add("incident_agent_publish_total", 1, "result", r) }}
+		tok, e1 := readFile(env("TELEGRAM_TOKEN_FILE", "/etc/incident-agent/bot-token"))
+		chat, e2 := readFile(env("TELEGRAM_CHAT_FILE", "/etc/incident-agent/chat-id"))
+		if e1 == nil && e2 == nil && tok != "" && chat != "" {
+			live.TG = &publish.Telegram{BaseURL: env("TELEGRAM_API_URL", "https://api.telegram.org"), Token: tok, ChatID: chat, HC: hc}
+		} else {
+			log.Warn("no Telegram credentials: incidents are written to GitHub only")
+		}
+		pub = live
+	}
 	p := &pipeline.Pipeline{
-		Collector: multi, Analyzer: an, Publisher: publish.DryRun{W: os.Stdout}, Metrics: m, Version: version,
+		Collector: multi, Analyzer: an, Publisher: pub, Metrics: m, Version: version,
 		Limiter: limits.New(envInt("HOUR_CAP", 3), envInt("DAY_CAP", 10), 30*time.Minute), Budget: envInt("EVIDENCE_TOKENS", 4500),
 	}
 	srv := server.New(token, func(ctx context.Context, t evidence.Trigger) error { _, err := p.Handle(ctx, t); return err }, m, log)
@@ -167,7 +181,7 @@ func serve() error {
 		defer c()
 		_ = hs.Shutdown(sc)
 	}()
-	log.Info("incident-agent listening", "addr", hs.Addr, "version", version, "dry_run", true, "model", an != nil)
+	log.Info("incident-agent listening", "addr", hs.Addr, "version", version, "dry_run", dry, "model", an != nil)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
