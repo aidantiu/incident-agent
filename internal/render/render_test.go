@@ -61,3 +61,10 @@ func TestTelegramEscapedAndShort(t *testing.T) {
 		t.Fatalf("PR link must survive the cut: %d %s", len(got), got)
 	}
 }
+
+func TestPlainKeepsImageReferencesCopyable(t *testing.T) {
+	ref := "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+	if got := Plain("quote: " + ref + " and @owner"); !strings.Contains(got, ref) || strings.Contains(got, "@owner") {
+		t.Fatalf("%q", got)
+	}
+}
