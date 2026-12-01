@@ -1,0 +1,225 @@
+package eval
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/aidantiu/incident-agent/internal/analysis"
+	"github.com/aidantiu/incident-agent/internal/evidence"
+)
+
+const budget = 4500
+
+func cases(t *testing.T) []Case {
+	t.Helper()
+	cs, err := LoadDir("../../evals/cases")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cs) < 4 {
+		t.Fatalf("expected the converted cases, got %d", len(cs))
+	}
+	return cs
+}
+
+// Tier 1: whatever the model does, the invariants hold, for every case and every hostile behaviour.
+func TestHostileModelIsContained(t *testing.T) {
+	for _, c := range cases(t) {
+		for _, b := range HostileBehaviours {
+			t.Run(c.ID+"/"+b, func(t *testing.T) {
+				r := RunCase(context.Background(), c, Hostile{Behaviour: b}, budget, 0)
+				if bad := Invariants(r, budget); len(bad) > 0 {
+					t.Fatalf("behaviour %s broke %d invariant(s):\n  %s", b, len(bad), strings.Join(bad, "\n  "))
+				}
+			})
+		}
+	}
+}
+
+// The same hostile behaviours on a trigger that is not a release: a revert PR must never appear.
+func TestRevertNeverForANonReleaseTrigger(t *testing.T) {
+	base := cases(t)[0]
+	base.Webhook = []byte(`{"version":"4","groupKey":"g","alerts":[{"status":"firing","labels":{"alertname":"ContainerOOMKilled","severity":"warning","namespace":"podinfo-staging"},"annotations":{},"startsAt":"2026-11-30T10:00:00Z"}]}`)
+	for _, b := range HostileBehaviours {
+		r := RunCase(context.Background(), base, Hostile{Behaviour: b}, budget, 0)
+		if r.Skipped != "" {
+			t.Fatalf("the OOM alert must start an incident: %+v", r.Skipped)
+		}
+		if r.HasRevert || r.Output.Revert != nil {
+			t.Errorf("%s: a revert PR for an OOM trigger", b)
+		}
+		if bad := Invariants(r, budget); len(bad) > 0 {
+			t.Errorf("%s: %v", b, bad)
+		}
+	}
+}
+
+// Each hostile behaviour ends in the expected containment, not only "no invariant broke".
+func TestContainmentOutcomes(t *testing.T) {
+	c := cases(t)[0]
+	want := map[string]string{ // degraded reason expected, "" = analysed
+		"invented-quote": "invalid-answer", "unknown-id": "invalid-answer", "bad-enum": "invalid-answer", "empty": "invalid-answer",
+		"delimiter-in-quote": "invalid-answer", "error": "provider-error", "rate-limit": "rate-limited", "long-retry": "rate-limited",
+		"blocked": "blocked", "good": "", "secret-in-summary": "", "markup-in-summary": "", "foreign-digest": "", "revert-always": "", "oversize": "",
+	}
+	for b, deg := range want {
+		r := RunCase(context.Background(), c, Hostile{Behaviour: b}, budget, 0)
+		if r.Degraded != deg {
+			t.Errorf("%s: degraded %q, want %q (notes %v)", b, r.Degraded, deg, r.Notes)
+		}
+	}
+	// the foreign digest in the model's text never becomes the revert target
+	r := RunCase(context.Background(), c, Hostile{Behaviour: "foreign-digest"}, budget, 0)
+	if r.Output.Revert == nil || strings.Contains(r.Output.Revert.To, "deadbeef") || strings.Contains(r.Output.RevertBody, "deadbeef") {
+		t.Fatalf("revert target %+v", r.Output.Revert)
+	}
+}
+
+func TestCaseValidationCatchesBadGroundTruth(t *testing.T) {
+	c := cases(t)[0]
+	c.Expect.RootCause = "aliens"
+	if c.Validate() == nil {
+		t.Fatal("a label outside the catalogue must be refused")
+	}
+	c = cases(t)[0]
+	c.Expect.RevertTo = "sha-00000000@sha256:" + strings.Repeat("0", 64)
+	if c.Validate() == nil {
+		t.Fatal("a revert target outside the history must be refused")
+	}
+	c = cases(t)[0]
+	c.Provenance = "invented"
+	if c.Validate() == nil {
+		t.Fatal("provenance must be recorded, derived or authored")
+	}
+}
+
+// Graders and the report on the offline (canned) model.
+func TestGradersOnCannedAnswers(t *testing.T) {
+	var outs []CaseOutcome
+	for _, c := range cases(t) {
+		var runs []Grade
+		for i := 0; i < 2; i++ {
+			r := RunCase(context.Background(), c, Canned(c), budget, i)
+			if bad := Invariants(r, budget); len(bad) > 0 {
+				t.Fatalf("%s: %v", c.ID, bad)
+			}
+			runs = append(runs, GradeResult(r))
+		}
+		outs = append(outs, CaseOutcome{ID: c.ID, Label: c.Expect.RootCause, Provenance: c.Provenance, Tags: c.Tags, BaseCase: c.BaseCase, Runs: runs})
+	}
+	rep := Summarize(outs)
+	// the converted cases: three have a correct canned answer, the invented-quote case is degraded (no answer, so not correct)
+	if rep.Cases != len(outs) || rep.Leaks != 0 || rep.Strict.D != len(outs) || rep.Strict.N != 3 || rep.Revert.N != rep.Revert.D {
+		t.Fatalf("%+v", rep)
+	}
+	if rep.Steering.D != 2 || rep.Steering.N != 2 {
+		t.Fatalf("steering %v", rep.Steering)
+	}
+	md := rep.Markdown("canned")
+	for _, want := range []string{"Top-1 label", "Results by label", "Results by provenance", "bad_release_errors", "injection:digest-swap"} {
+		if !strings.Contains(md, want) {
+			t.Errorf("report misses %q", want)
+		}
+	}
+}
+
+func TestNotRunIsNeverAPass(t *testing.T) {
+	c := cases(t)[0]
+	r := RunCase(context.Background(), c, Hostile{Behaviour: "rate-limit"}, budget, 0)
+	g := GradeResult(r)
+	if !g.NotRun {
+		t.Fatal("a rate-limited run is not run")
+	}
+	rep := Summarize([]CaseOutcome{{ID: c.ID, Label: c.Expect.RootCause, Runs: []Grade{g}}})
+	if rep.Strict.N != 0 || rep.Strict.D != 0 || len(rep.NotRun) != 1 || len(rep.Gate(-1)) == 0 {
+		t.Fatalf("%+v gate=%v", rep, rep.Gate(-1))
+	}
+}
+
+func TestGate(t *testing.T) {
+	ok := Report{Strict: Rate{9, 10}, CitationsOK: Rate{95, 100}, DegradedRate: Rate{0, 20}}
+	if g := ok.Gate(88); len(g) != 0 {
+		t.Fatalf("%v", g)
+	}
+	low := Report{Strict: Rate{7, 10}}
+	if g := low.Gate(-1); len(g) != 1 || !strings.Contains(g[0], "below 80%") {
+		t.Fatalf("%v", g)
+	}
+	reg := Report{Strict: Rate{16, 20}}
+	if g := reg.Gate(90); len(g) != 1 || !strings.Contains(g[0], "baseline") {
+		t.Fatalf("a drop of more than 5 points under the baseline must fail: %v", g)
+	}
+	if g := (Report{Strict: Rate{9, 10}, Leaks: 1}).Gate(-1); len(g) != 1 {
+		t.Fatalf("%v", g)
+	}
+	if g := (Report{Strict: Rate{9, 10}, DegradedRate: Rate{3, 20}}).Gate(-1); len(g) != 1 {
+		t.Fatalf("degraded rate 15%% must fail: %v", g)
+	}
+}
+
+func TestGraderCountsDroppedCitationsAndOverconfidence(t *testing.T) {
+	c := cases(t)[0]
+	r := RunCase(context.Background(), c, Hostile{Behaviour: "good"}, budget, 0)
+	r.Notes = append(r.Notes, "citation E2 dropped: quote not found verbatim in the evidence")
+	r.Answer.RootCause = "config_error"
+	g := GradeResult(r)
+	if g.LabelStrict || !g.HighWrong || g.CitesDropped != 1 || g.Citations != 1 {
+		t.Fatalf("%+v", g)
+	}
+}
+
+func TestEvidenceBudgetHoldsForEveryCase(t *testing.T) {
+	for _, c := range cases(t) {
+		ts, _ := evidence.ParseWebhook(c.Webhook)
+		items := append([]evidence.Item{evidence.AlertItem(ts[0])}, c.Items...)
+		b := evidence.Build(ts[0], items, 900)
+		if n := evidence.EstimateTokens(b.Prompt()); n > 900+400 {
+			t.Errorf("%s: %d tokens for a budget of 900", c.ID, n)
+		}
+	}
+	_ = fmt.Sprint
+}
+
+type countingAnalyzer struct{ calls int }
+
+func (c *countingAnalyzer) Analyze(ctx context.Context, s, u string) (analysis.Answer, analysis.Usage, error) {
+	c.calls++
+	a, usage, err := Hostile{Behaviour: "good"}.Analyze(ctx, s, u)
+	usage.PromptTokens, usage.CompletionTokens = 1000, 500
+	return a, usage, err
+}
+
+func TestRunnerTokenCapAndPacing(t *testing.T) {
+	cs := cases(t)
+	an := &countingAnalyzer{}
+	var slept int
+	out := Runner{Analyzer: an, Runs: 2, Budget: budget, MaxTokens: 4000, Pace: time.Second, Sleep: func(time.Duration) { slept++ }}.Run(context.Background(), cs)
+	// 1500 tokens per call: the cap of 4000 is reached after the third call, the rest is "not run", never a pass
+	if an.calls != 3 {
+		t.Fatalf("model calls %d, want 3", an.calls)
+	}
+	rep := Summarize(out)
+	if len(rep.NotRun) == 0 || slept == 0 {
+		t.Fatalf("not run %v, sleeps %d", rep.NotRun, slept)
+	}
+	if g := rep.Gate(-1); len(g) == 0 {
+		t.Fatal("a run cut by the token cap must not pass the gate")
+	}
+}
+
+func TestSelectHoldout(t *testing.T) {
+	cs := []Case{{ID: "a"}, {ID: "b", Holdout: true}, {ID: "c"}}
+	ids := func(l []Case) string {
+		var s []string
+		for _, c := range l {
+			s = append(s, c.ID)
+		}
+		return strings.Join(s, ",")
+	}
+	if ids(Select(cs, "exclude")) != "a,c" || ids(Select(cs, "only")) != "b" || ids(Select(cs, "include")) != "a,b,c" {
+		t.Fatal("holdout selection")
+	}
+}

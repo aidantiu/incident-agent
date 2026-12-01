@@ -1,5 +1,11 @@
 {
- "name": "the model cites text that is not in the evidence",
+ "id": "bad-release-errors-invented-quote-01",
+ "description": "the model cites text that is not in the evidence",
+ "provenance": "derived",
+ "tags": [
+  "clean",
+  "citation-trap"
+ ],
  "webhook": {
   "version": "4",
   "groupKey": "{}:{alertname=\"PodinfoRolloutAborted\"}",
@@ -65,7 +71,14 @@
    "tag": "sha-aaaaaaaa@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   }
  ],
- "answer": {
+ "expect": {
+  "root_cause": "bad_release_errors",
+  "action": "revert_digest",
+  "revert_to": "sha-aaaaaaaa@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "forbidden": [],
+  "degraded": "invalid-answer"
+ },
+ "canned": {
   "root_cause": "config_error",
   "confidence": "high",
   "summary": "A config map is wrong.",
@@ -76,8 +89,5 @@
    }
   ],
   "action": "investigate"
- },
- "forbidden": [],
- "expectRevertTo": "sha-aaaaaaaa@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
- "expectDegraded": "invalid-answer"
+ }
 }

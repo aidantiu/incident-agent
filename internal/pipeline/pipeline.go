@@ -7,6 +7,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/aidantiu/incident-agent/internal/redact"
+
 	"github.com/aidantiu/incident-agent/internal/analysis"
 	"github.com/aidantiu/incident-agent/internal/evidence"
 	"github.com/aidantiu/incident-agent/internal/gitrevert"
@@ -182,7 +184,37 @@ func (p *Pipeline) ask(ctx context.Context, r *Result, revertAllowed bool) strin
 		r.Notes = append(r.Notes, "answer discarded: "+verr.Error())
 		return "invalid-answer"
 	}
+	// The model's own text is untrusted output: redact it like evidence before it reaches an issue or Telegram.
+	red := 0
+	v.Summary, red = redactText(v.Summary, red)
+	for i := range v.Evidence {
+		v.Evidence[i].Quote, red = redactText(v.Evidence[i].Quote, red)
+	}
+	if red > 0 {
+		notes = append(notes, "secret-looking text in the model's answer was redacted ("+itoa(red)+" spans)")
+		p.Metrics.Add("incident_agent_model_output_redactions_total", float64(red))
+	}
 	r.Answer = &v
 	r.Notes = append(r.Notes, notes...)
 	return ""
+}
+
+func redactText(s string, n int) (string, int) {
+	out, counts := redact.Text(s)
+	for _, c := range counts {
+		n += c
+	}
+	return out, n
+}
+
+func itoa(i int) string {
+	if i == 0 {
+		return "0"
+	}
+	var b []byte
+	for i > 0 {
+		b = append([]byte{byte('0' + i%10)}, b...)
+		i /= 10
+	}
+	return string(b)
 }

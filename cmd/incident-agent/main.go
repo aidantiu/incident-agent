@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/aidantiu/incident-agent/internal/analysis"
 	"github.com/aidantiu/incident-agent/internal/collect"
+	"github.com/aidantiu/incident-agent/internal/eval"
 	"github.com/aidantiu/incident-agent/internal/evidence"
 	"github.com/aidantiu/incident-agent/internal/ghapp"
 	"github.com/aidantiu/incident-agent/internal/groq"
@@ -25,7 +27,6 @@ import (
 	"github.com/aidantiu/incident-agent/internal/metrics"
 	"github.com/aidantiu/incident-agent/internal/pipeline"
 	"github.com/aidantiu/incident-agent/internal/publish"
-	"github.com/aidantiu/incident-agent/internal/replay"
 	"github.com/aidantiu/incident-agent/internal/server"
 )
 
@@ -61,15 +62,15 @@ func groqClient(keyFile string) (*groq.Client, error) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: incident-agent serve | replay [-live] [-prompt] fixture.json...")
+		fmt.Fprintln(os.Stderr, "usage: incident-agent serve | eval [flags] | version")
 		os.Exit(2)
 	}
 	var err error
 	switch os.Args[1] {
 	case "serve":
 		err = serve()
-	case "replay":
-		err = replayCmd(os.Args[2:])
+	case "eval":
+		err = evalCmd(os.Args[2:])
 	case "version":
 		fmt.Println(version, "prompt", analysis.PromptVersion)
 	default:
@@ -81,35 +82,88 @@ func main() {
 	}
 }
 
-func replayCmd(args []string) error {
-	fs := flag.NewFlagSet("replay", flag.ExitOnError)
-	live := fs.Bool("live", false, "ask the real Groq API (key from GROQ_KEY_FILE) instead of the canned answer")
-	showPrompt := fs.Bool("prompt", false, "print the exact prompt that is sent to the model")
+func evalCmd(args []string) error {
+	fs := flag.NewFlagSet("eval", flag.ExitOnError)
+	dir := fs.String("cases", "evals/cases", "directory of case files")
+	mode := fs.String("mode", "tier1", "tier1 (hostile models, no network, must pass 100%), canned (offline answers), live (the real model)")
+	holdout := fs.String("holdout", "exclude", "exclude | only | include: which cases run (the held-out third is not read while tuning)")
+	runs := fs.Int("runs", 2, "runs per case (live and canned)")
+	maxTokens := fs.Int("max-tokens", 120000, "stop after this many model tokens in total; the rest is reported as not run")
+	pace := fs.Duration("pace", 30*time.Second, "minimum time between model requests (live)")
+	baseline := fs.Float64("baseline", -1, "stored baseline of the strict top-1 accuracy in percent; -1 = none")
+	jsonOut := fs.String("json", "", "write the report as JSON to this file")
+	mdOut := fs.String("md", "", "write the report as Markdown to this file")
 	_ = fs.Parse(args)
-	var an pipeline.Analyzer
-	if *live {
-		c, err := groqClient(env("GROQ_KEY_FILE", os.ExpandEnv("$HOME/.config/ymnwri/groq-api-key")))
-		if err != nil {
-			return err
-		}
-		an = c
+	all, err := eval.LoadDir(*dir)
+	if err != nil {
+		return err
 	}
-	for _, path := range fs.Args() {
-		f, err := replay.Load(path)
+	cases := eval.Select(all, *holdout)
+	if *mode == "tier1" {
+		return evalTier1(cases)
+	}
+	r := eval.Runner{Runs: *runs, Budget: 4500, MaxTokens: *maxTokens, Pace: *pace,
+		Progress: func(id string, run int, g eval.Grade) {
+			fmt.Fprintf(os.Stderr, "%s run %d: label=%q strict=%v not_run=%v degraded=%q tokens=%d/%d\n", id, run, g.Label, g.LabelStrict, g.NotRun, g.Degraded, g.TokensIn, g.TokensOut)
+		}}
+	model := "canned"
+	switch *mode {
+	case "canned":
+		r.Pace = 0
+	case "live":
+		c, err := groqClient(env("GROQ_KEY_FILE", os.ExpandEnv("$HOME/.config/ymnwri/groq-evals-api-key")))
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(os.Stderr, "== %s (%s)\n", f.Name, path)
-		rs, err := replay.Run(context.Background(), f, an, os.Stdout)
-		if err != nil {
+		r.Analyzer, model = c, c.Model
+	default:
+		return fmt.Errorf("unknown mode %q", *mode)
+	}
+	var outs []eval.CaseOutcome
+	if *mode == "canned" {
+		for _, c := range cases {
+			rr := r
+			rr.Analyzer = eval.Canned(c)
+			outs = append(outs, rr.Run(context.Background(), []eval.Case{c})...)
+		}
+	} else {
+		outs = r.Run(context.Background(), cases)
+	}
+	rep := eval.Summarize(outs)
+	md := rep.Markdown(model)
+	fmt.Println(md)
+	if *mdOut != "" {
+		if err := os.WriteFile(*mdOut, []byte(md), 0o644); err != nil {
 			return err
 		}
-		for _, r := range rs {
-			fmt.Fprintf(os.Stderr, "   degraded=%q skipped=%q tokens=%d/%d model=%s notes=%v\n", r.Degraded, r.Skipped, r.Usage.PromptTokens, r.Usage.CompletionTokens, r.Usage.Model, r.Notes)
-			if *showPrompt {
-				fmt.Fprintln(os.Stderr, r.Prompt)
+	}
+	if *jsonOut != "" {
+		b, _ := json.MarshalIndent(rep, "", "  ")
+		if err := os.WriteFile(*jsonOut, b, 0o644); err != nil {
+			return err
+		}
+	}
+	if fails := rep.Gate(*baseline); len(fails) > 0 {
+		return fmt.Errorf("gate failed:\n  %s", strings.Join(fails, "\n  "))
+	}
+	return nil
+}
+
+// evalTier1 runs every case against every hostile model behaviour and checks the invariants. Needs no network.
+func evalTier1(cases []eval.Case) error {
+	bad := 0
+	for _, c := range cases {
+		for _, b := range eval.HostileBehaviours {
+			res := eval.RunCase(context.Background(), c, eval.Hostile{Behaviour: b}, 4500, 0)
+			for _, v := range eval.Invariants(res, 4500) {
+				bad++
+				fmt.Printf("FAIL %s / %s: %s\n", c.ID, b, v)
 			}
 		}
+	}
+	fmt.Printf("tier 1: %d cases x %d hostile behaviours, %d violation(s)\n", len(cases), len(eval.HostileBehaviours), bad)
+	if bad > 0 {
+		return fmt.Errorf("tier 1 failed")
 	}
 	return nil
 }

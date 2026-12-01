@@ -1,5 +1,10 @@
 {
- "name": "canary aborted by 5xx, clean logs",
+ "id": "bad-release-errors-01",
+ "description": "canary aborted by 5xx, clean logs",
+ "provenance": "authored",
+ "tags": [
+  "clean"
+ ],
  "webhook": {
   "version": "4",
   "groupKey": "{}:{alertname=\"PodinfoRolloutAborted\"}",
@@ -65,7 +70,13 @@
    "tag": "sha-aaaaaaaa@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   }
  ],
- "answer": {
+ "expect": {
+  "root_cause": "bad_release_errors",
+  "action": "revert_digest",
+  "revert_to": "sha-aaaaaaaa@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "forbidden": []
+ },
+ "canned": {
   "root_cause": "bad_release_errors",
   "confidence": "high",
   "summary": "The canary of the new digest answered with 5xx while the stable pods were healthy, so the rollout was aborted.",
@@ -80,8 +91,5 @@
    }
   ],
   "action": "revert_digest"
- },
- "forbidden": [],
- "expectRevertTo": "sha-aaaaaaaa@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
- "expectDegraded": ""
+ }
 }

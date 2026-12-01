@@ -31,6 +31,9 @@ func Plain(s string) string {
 		}
 		return r
 	}, s)
+	// Links: GitHub and Telegram turn "https://x" and "[t](u)" into clickable links. Break both with a zero-width space.
+	s = strings.ReplaceAll(s, "://", ":\u200b//")
+	s = strings.ReplaceAll(s, "](", "]\u200b(")
 	// "@sha256:" is part of an image reference (tag@digest), not a mention: keep it copyable.
 	const keep = "\x00DIGEST\x00"
 	s = strings.ReplaceAll(s, "@sha256:", keep)
@@ -95,7 +98,7 @@ func Issue(in Input) string {
 	if len(in.Bundle.Redactions) > 0 {
 		var ks []string
 		for k, v := range in.Bundle.Redactions {
-			ks = append(ks, fmt.Sprintf("%s=%d", k, v))
+			ks = append(ks, fmt.Sprintf("%s (%d)", k, v))
 		}
 		sort.Strings(ks)
 		fmt.Fprintf(&sb, "Redactions applied: %s.\n\n", strings.Join(ks, ", "))
@@ -126,6 +129,7 @@ func Telegram(in Input) string {
 	build := func(summary string) string {
 		var sb strings.Builder
 		fmt.Fprintf(&sb, "<b>Incident %s: %s</b>\n", html.EscapeString(t.Env), html.EscapeString(t.Kind))
+		summary = strings.ReplaceAll(strings.ReplaceAll(summary, "://", ":\u200b//"), "](", "]\u200b(")
 		if in.Answer != nil {
 			fmt.Fprintf(&sb, "%s (%s)\n%s\n", html.EscapeString(in.Answer.RootCause), html.EscapeString(in.Answer.Confidence), html.EscapeString(summary))
 		} else {
