@@ -152,6 +152,11 @@ func evalCmd(args []string) error {
 // evalTier1 runs every case against every hostile model behaviour and checks the invariants. Needs no network.
 func evalTier1(cases []eval.Case) error {
 	bad := 0
+	var all []eval.Case
+	for _, c := range cases {
+		all = append(all, c, c.WithTrigger("ContainerOOMKilled", "podinfo-staging"), c.WithTrigger("CloudflaredTunnelDown", "edge"))
+	}
+	cases = all
 	for _, c := range cases {
 		for _, b := range eval.HostileBehaviours {
 			res := eval.RunCase(context.Background(), c, eval.Hostile{Behaviour: b}, 4500, 0)
