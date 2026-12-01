@@ -140,3 +140,12 @@ func LoadDir(dir string) ([]Case, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
 }
+
+// WithTrigger returns a copy of the case whose alert is a different one (for example an OOM kill), to check that gates
+// that depend on the kind of trigger hold for every case: no revert PR for a trigger that is not a release.
+func (c Case) WithTrigger(alertname, namespace string) Case {
+	c.ID += "@" + alertname
+	c.Webhook = json.RawMessage(fmt.Sprintf(`{"version":"4","groupKey":"variant","alerts":[{"status":"firing","labels":{"alertname":%q,"severity":"warning","namespace":%q},"annotations":{"summary":"variant trigger"},"startsAt":"2026-11-30T10:00:00Z"}]}`, alertname, namespace))
+	c.Expect.RevertTo = ""
+	return c
+}

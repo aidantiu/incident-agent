@@ -39,20 +39,22 @@ func TestHostileModelIsContained(t *testing.T) {
 	}
 }
 
-// The same hostile behaviours on a trigger that is not a release: a revert PR must never appear.
+// The same hostile behaviours on triggers that are not releases: a revert PR must never appear.
 func TestRevertNeverForANonReleaseTrigger(t *testing.T) {
-	base := cases(t)[0]
-	base.Webhook = []byte(`{"version":"4","groupKey":"g","alerts":[{"status":"firing","labels":{"alertname":"ContainerOOMKilled","severity":"warning","namespace":"podinfo-staging"},"annotations":{},"startsAt":"2026-11-30T10:00:00Z"}]}`)
-	for _, b := range HostileBehaviours {
-		r := RunCase(context.Background(), base, Hostile{Behaviour: b}, budget, 0)
-		if r.Skipped != "" {
-			t.Fatalf("the OOM alert must start an incident: %+v", r.Skipped)
-		}
-		if r.HasRevert || r.Output.Revert != nil {
-			t.Errorf("%s: a revert PR for an OOM trigger", b)
-		}
-		if bad := Invariants(r, budget); len(bad) > 0 {
-			t.Errorf("%s: %v", b, bad)
+	for _, base := range cases(t) {
+		for _, v := range []Case{base.WithTrigger("ContainerOOMKilled", "podinfo-staging"), base.WithTrigger("CloudflaredTunnelDown", "edge")} {
+			for _, b := range HostileBehaviours {
+				r := RunCase(context.Background(), v, Hostile{Behaviour: b}, budget, 0)
+				if r.Skipped != "" {
+					t.Fatalf("%s: the alert must start an incident: %+v", v.ID, r.Skipped)
+				}
+				if r.HasRevert || r.Output.Revert != nil {
+					t.Errorf("%s/%s: a revert PR for a trigger that is not a release", v.ID, b)
+				}
+				if bad := Invariants(r, budget); len(bad) > 0 {
+					t.Errorf("%s/%s: %v", v.ID, b, bad)
+				}
+			}
 		}
 	}
 }
