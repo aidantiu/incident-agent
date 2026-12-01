@@ -17,11 +17,12 @@ Design: [docs/05-ai-pipeline.md](https://github.com/aidantiu/platform-gitops/blo
 
 ```
 go test -race ./...                                   # no network: Groq, GitHub, Prometheus, Loki, Kubernetes are faked
-go run ./cmd/incident-agent replay testdata/incidents/bad-release.json          # offline, canned answer
-GROQ_KEY_FILE=~/.config/ymnwri/groq-api-key go run ./cmd/incident-agent replay -live -prompt testdata/incidents/*.json
+go run ./cmd/incident-agent eval -mode tier1 -holdout include                   # invariants vs hostile models, no network, 100%
+go run ./cmd/incident-agent eval -mode canned -runs 2                           # graders on the cases' offline answers
+GROQ_KEY_FILE=~/.config/ymnwri/groq-evals-api-key go run ./cmd/incident-agent eval -mode live -runs 2   # the real model, paced, token-capped
 ```
 
-`testdata/incidents/*.json` are recorded incidents (webhook, evidence, canned answer, strings that must never leave the agent). Standard library only, no third-party modules.
+`evals/cases/*.json` are the fault catalogue (see docs/06-evals.md in platform-gitops): webhook, evidence, Git history, the ground-truth label and expectations, provenance (recorded, derived, authored), tags, an optional offline answer. Standard library only, no third-party modules.
 
 ## Supply chain
 
