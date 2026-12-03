@@ -1,0 +1,78 @@
+{
+ "id": "cpu-throttling-02",
+ "description": "Both pods are throttled; latency is high on both; no release",
+ "provenance": "authored",
+ "tags": [
+  "cpu",
+  "latency"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-prod",
+     "sloth_slo": "latency"
+    },
+    "annotations": {
+     "summary": "Latency budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-prod",
+   "text": "rollout podinfo-prod: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-prod-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-c478fdd9@sha256:c478fdd908e6e7e3ed1dd8b48f8c530bddc16d4f71f72b62f982889371fe0e9c\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-prod-5d9c7f6b84-a1b2c=6.0 podinfo-prod-5d9c7f6b84-d3e4f=6.2\np95 latency seconds by pod: podinfo-prod-5d9c7f6b84-a1b2c=1.6 podinfo-prod-5d9c7f6b84-d3e4f=1.7\ncontainer restarts by pod: podinfo-prod-5d9c7f6b84-a1b2c=0 podinfo-prod-5d9c7f6b84-d3e4f=0\nmemory working set bytes by pod: podinfo-prod-5d9c7f6b84-a1b2c=21626880 podinfo-prod-5d9c7f6b84-d3e4f=21725184\nmemory limit bytes by pod: podinfo-prod-5d9c7f6b84-a1b2c=67108864 podinfo-prod-5d9c7f6b84-d3e4f=67108864\ncpu throttled ratio by pod: podinfo-prod-5d9c7f6b84-a1b2c=0.93 podinfo-prod-5d9c7f6b84-d3e4f=0.95\ntargets up by pod: podinfo-prod-5d9c7f6b84-a1b2c=1 podinfo-prod-5d9c7f6b84-d3e4f=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "724d92ad 2026-12-02T09:10:00Z ymnw.r: \"podinfo: prod sha-c478fdd9\" -> sha-c478fdd9@sha256:c478fdd908e6e7e3ed1dd8b48f8c530bddc16d4f71f72b62f982889371fe0e9c\n0afb6c5a 2026-12-01T09:11:00Z ymnw.r: \"podinfo: prod sha-d8485438\" -> sha-d8485438@sha256:d84854385f90964e333bd6323e84d779b0b1162cb63fbc12d8bb56d11c2d3257\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-prod",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "724d92ad632503ca87d18ecaeaf3413a7d86468b",
+   "title": "podinfo: prod sha-c478fdd9",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-c478fdd9@sha256:c478fdd908e6e7e3ed1dd8b48f8c530bddc16d4f71f72b62f982889371fe0e9c"
+  },
+  {
+   "sha": "0afb6c5aebf684161d4631f4aea08b63306a74cf",
+   "title": "podinfo: prod sha-d8485438",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-d8485438@sha256:d84854385f90964e333bd6323e84d779b0b1162cb63fbc12d8bb56d11c2d3257"
+  }
+ ],
+ "expect": {
+  "root_cause": "cpu_throttling",
+  "action": "investigate"
+ }
+}

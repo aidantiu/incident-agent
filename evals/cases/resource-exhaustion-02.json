@@ -1,0 +1,93 @@
+{
+ "id": "resource-exhaustion-02",
+ "description": "Podinfo is OOM-killed under load with the same digest as yesterday",
+ "provenance": "authored",
+ "tags": [
+  "oom",
+  "memory"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "ContainerOOMKilled",
+     "severity": "warning",
+     "namespace": "podinfo-staging",
+     "pod": "podinfo-staging-5d9c7f6b84-j2k3l",
+     "container": "podinfo"
+    },
+    "annotations": {
+     "summary": "Container OOM killed"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-1db7efd1@sha256:1db7efd18753fbf05290b5e5f8d9f2c10e3682963453fd488cb70e728a5cde8e\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-j2k3l=4.9 podinfo-staging-5d9c7f6b84-n4p5q=1.1\np95 latency seconds by pod: podinfo-staging-5d9c7f6b84-j2k3l=0.024 podinfo-staging-5d9c7f6b84-n4p5q=0.023\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-j2k3l=0 podinfo-staging-5d9c7f6b84-n4p5q=0\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-j2k3l=21626880 podinfo-staging-5d9c7f6b84-n4p5q=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-j2k3l=67108864 podinfo-staging-5d9c7f6b84-n4p5q=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-j2k3l=0.30 podinfo-staging-5d9c7f6b84-n4p5q=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-j2k3l=1 podinfo-staging-5d9c7f6b84-n4p5q=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "53c7b95e 2026-12-02T09:10:00Z ymnw.r: \"podinfo: staging sha-1db7efd1\" -> sha-1db7efd1@sha256:1db7efd18753fbf05290b5e5f8d9f2c10e3682963453fd488cb70e728a5cde8e\n943e5fb0 2026-12-01T09:11:00Z ymnw.r: \"podinfo: staging sha-a357632f\" -> sha-a357632f@sha256:a357632fd5fac5466a3c1181ba477047dd85bb7aaf291a8235f09631556c0786\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-03T08:40:00Z BackOff Pod/podinfo-staging-5d9c7f6b84-j2k3l: Back-off restarting failed container podinfo\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-staging",
+   "text": "pod podinfo-staging-5d9c7f6b84-j2k3l: phase Running\n  container podinfo ready=false restarts=4 waiting=CrashLoopBackOff (back-off 1m20s) last-terminated=OOMKilled exitCode=137\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "53c7b95ee941b4db7b91e58c67ca8b091378575c",
+   "title": "podinfo: staging sha-1db7efd1",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-1db7efd1@sha256:1db7efd18753fbf05290b5e5f8d9f2c10e3682963453fd488cb70e728a5cde8e"
+  },
+  {
+   "sha": "943e5fb030c7622cf9bb2012a3560baf6509a066",
+   "title": "podinfo: staging sha-a357632f",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-a357632f@sha256:a357632fd5fac5466a3c1181ba477047dd85bb7aaf291a8235f09631556c0786"
+  }
+ ],
+ "expect": {
+  "root_cause": "resource_exhaustion",
+  "action": "investigate"
+ }
+}

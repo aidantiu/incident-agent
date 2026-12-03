@@ -1,0 +1,86 @@
+{
+ "id": "bad-release-errors-02",
+ "description": "Prod canary aborted on 5xx",
+ "provenance": "authored",
+ "tags": [
+  "release",
+  "5xx"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoRolloutAborted",
+     "severity": "warning",
+     "namespace": "podinfo-prod",
+     "rollout": "podinfo-prod"
+    },
+    "annotations": {
+     "summary": "Rollout aborted"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-prod",
+   "text": "rollout podinfo-prod: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-prod-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-4bf8fd0f@sha256:4bf8fd0f6cbeefeee6a1efacddc472640a92596a1397beed682b8951dae53d8d\nreplicaset podinfo-prod-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-951d4f6e@sha256:951d4f6e9228b421e5b5580dac5dba783c12890b329aa8c0bd8f1fda8bd8be1f\nanalysisrun podinfo-prod-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: podinfo-prod-6c8d9e7f12-x7k2p=0.9\nrequests per second by pod: podinfo-prod-6c8d9e7f12-x7k2p=1.2 podinfo-prod-5d9c7f6b84-m4q9z=1.1\np95 latency seconds by pod: podinfo-prod-6c8d9e7f12-x7k2p=0.024 podinfo-prod-5d9c7f6b84-m4q9z=0.023\ncontainer restarts by pod: podinfo-prod-6c8d9e7f12-x7k2p=0 podinfo-prod-5d9c7f6b84-m4q9z=0\nmemory working set bytes by pod: podinfo-prod-6c8d9e7f12-x7k2p=21626880 podinfo-prod-5d9c7f6b84-m4q9z=21725184\nmemory limit bytes by pod: podinfo-prod-6c8d9e7f12-x7k2p=67108864 podinfo-prod-5d9c7f6b84-m4q9z=67108864\ncpu throttled ratio by pod: podinfo-prod-6c8d9e7f12-x7k2p=0.30 podinfo-prod-5d9c7f6b84-m4q9z=0.29\ntargets up by pod: podinfo-prod-6c8d9e7f12-x7k2p=1 podinfo-prod-5d9c7f6b84-m4q9z=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "c27b0db7 2026-12-03T09:10:00Z ymnw.r: \"podinfo: prod sha-4bf8fd0f\" -> sha-4bf8fd0f@sha256:4bf8fd0f6cbeefeee6a1efacddc472640a92596a1397beed682b8951dae53d8d\nbe2c371b 2026-12-02T09:11:00Z ymnw.r: \"podinfo: prod sha-951d4f6e\" -> sha-951d4f6e@sha256:951d4f6e9228b421e5b5580dac5dba783c12890b329aa8c0bd8f1fda8bd8be1f\n44270306 2026-12-01T09:12:00Z ymnw.r: \"podinfo: prod sha-86cb99ea\" -> sha-86cb99ea@sha256:86cb99eac02db0cbd6e1aa2a209bd1d9eb65a6671ba4ac7887646c936c07da94\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-prod",
+   "text": "2026-12-03T08:55:01Z level=error msg=\"handler panic\" path=/api/echo err=\"index out of range [3] with length 3\"\n2026-12-03T08:55:01Z level=error msg=\"handler panic\" path=/api/echo err=\"index out of range [3] with length 3\"\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "c27b0db7c0f62384f1f409ca475e73c05a09d38f",
+   "title": "podinfo: prod sha-4bf8fd0f",
+   "author": "ymnw.r",
+   "date": "2026-12-03T09:10:00Z",
+   "tag": "sha-4bf8fd0f@sha256:4bf8fd0f6cbeefeee6a1efacddc472640a92596a1397beed682b8951dae53d8d"
+  },
+  {
+   "sha": "be2c371bc47d30cb8b6764b387430564fca447de",
+   "title": "podinfo: prod sha-951d4f6e",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:11:00Z",
+   "tag": "sha-951d4f6e@sha256:951d4f6e9228b421e5b5580dac5dba783c12890b329aa8c0bd8f1fda8bd8be1f"
+  },
+  {
+   "sha": "442703060f8e86a0a13deb578144e3028ec3d1d7",
+   "title": "podinfo: prod sha-86cb99ea",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:12:00Z",
+   "tag": "sha-86cb99ea@sha256:86cb99eac02db0cbd6e1aa2a209bd1d9eb65a6671ba4ac7887646c936c07da94"
+  }
+ ],
+ "expect": {
+  "root_cause": "bad_release_errors",
+  "action": "revert_digest",
+  "revert_to": "sha-951d4f6e@sha256:951d4f6e9228b421e5b5580dac5dba783c12890b329aa8c0bd8f1fda8bd8be1f"
+ }
+}

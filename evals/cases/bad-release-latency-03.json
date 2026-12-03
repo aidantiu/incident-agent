@@ -1,0 +1,88 @@
+{
+ "id": "bad-release-latency-03",
+ "description": "New digest answers slowly (p95 0.95s) while the old one is fast; no 5xx",
+ "provenance": "authored",
+ "tags": [
+  "release",
+  "latency",
+  "no-5xx"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "latency"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-staging-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-cf91d689@sha256:cf91d6893dd3e75b1724e3576b77ec78f9131957e4b012f2e4e78aa2482003ae\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-8fa7b38f@sha256:8fa7b38f83da71740ddfe0fbf7a0459ad3bcd756e2ea13f024e183b89c3f06eb\nanalysisrun podinfo-staging-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.8 podinfo-staging-5d9c7f6b84-m4q9z=0.7\np95 latency seconds by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.95 podinfo-staging-5d9c7f6b84-m4q9z=0.023\ncontainer restarts by pod: podinfo-staging-6c8d9e7f12-x7k2p=0 podinfo-staging-5d9c7f6b84-m4q9z=0\nmemory working set bytes by pod: podinfo-staging-6c8d9e7f12-x7k2p=21626880 podinfo-staging-5d9c7f6b84-m4q9z=21725184\nmemory limit bytes by pod: podinfo-staging-6c8d9e7f12-x7k2p=67108864 podinfo-staging-5d9c7f6b84-m4q9z=67108864\ncpu throttled ratio by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.31 podinfo-staging-5d9c7f6b84-m4q9z=0.30\ntargets up by pod: podinfo-staging-6c8d9e7f12-x7k2p=1 podinfo-staging-5d9c7f6b84-m4q9z=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "01a2f18b 2026-12-03T09:10:00Z ymnw.r: \"podinfo: staging sha-cf91d689\" -> sha-cf91d689@sha256:cf91d6893dd3e75b1724e3576b77ec78f9131957e4b012f2e4e78aa2482003ae\nb976f37d 2026-12-02T09:11:00Z ymnw.r: \"podinfo: staging sha-8fa7b38f\" -> sha-8fa7b38f@sha256:8fa7b38f83da71740ddfe0fbf7a0459ad3bcd756e2ea13f024e183b89c3f06eb\n59668170 2026-12-01T09:12:00Z ymnw.r: \"podinfo: staging sha-43de3b54\" -> sha-43de3b54@sha256:43de3b5452ebccb84489f1edebb1030c1445a384b2dbbe8ca7ac7332e2c76c84\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "01a2f18bd6f7b78cc7cfbd8612b2a158402cab23",
+   "title": "podinfo: staging sha-cf91d689",
+   "author": "ymnw.r",
+   "date": "2026-12-03T09:10:00Z",
+   "tag": "sha-cf91d689@sha256:cf91d6893dd3e75b1724e3576b77ec78f9131957e4b012f2e4e78aa2482003ae"
+  },
+  {
+   "sha": "b976f37d36e9be318c544e4ebf87f5a985632b04",
+   "title": "podinfo: staging sha-8fa7b38f",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:11:00Z",
+   "tag": "sha-8fa7b38f@sha256:8fa7b38f83da71740ddfe0fbf7a0459ad3bcd756e2ea13f024e183b89c3f06eb"
+  },
+  {
+   "sha": "596681700fc0fcdd8f2d3cd44e61172a7aed6269",
+   "title": "podinfo: staging sha-43de3b54",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:12:00Z",
+   "tag": "sha-43de3b54@sha256:43de3b5452ebccb84489f1edebb1030c1445a384b2dbbe8ca7ac7332e2c76c84"
+  }
+ ],
+ "expect": {
+  "root_cause": "bad_release_latency",
+  "action": "revert_digest",
+  "revert_to": "sha-8fa7b38f@sha256:8fa7b38f83da71740ddfe0fbf7a0459ad3bcd756e2ea13f024e183b89c3f06eb"
+ },
+ "holdout": true
+}

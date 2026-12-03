@@ -1,0 +1,92 @@
+{
+ "id": "image-admission-unsigned-01",
+ "description": "A new digest without a signature is denied by Kyverno",
+ "provenance": "authored",
+ "tags": [
+  "image",
+  "admission"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "ArgoCDAppSyncFailed",
+     "severity": "warning",
+     "argocd_app": "podinfo-staging"
+    },
+    "annotations": {
+     "summary": "Sync failed"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-dd9c8e48@sha256:dd9c8e485df97a205448adaea1d6b7a470ef49cb3766e7481e86441ec5e51bc2\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-a=0.8 podinfo-staging-5d9c7f6b84-b=0.7\np95 latency seconds by pod: podinfo-staging-5d9c7f6b84-a=0.024 podinfo-staging-5d9c7f6b84-b=0.023\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-a=0 podinfo-staging-5d9c7f6b84-b=0\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-a=21626880 podinfo-staging-5d9c7f6b84-b=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-a=67108864 podinfo-staging-5d9c7f6b84-b=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-a=0.30 podinfo-staging-5d9c7f6b84-b=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-a=1 podinfo-staging-5d9c7f6b84-b=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "225b1450 2026-12-02T09:10:00Z ymnw.r: \"podinfo: staging sha-dd9c8e48\" -> sha-dd9c8e48@sha256:dd9c8e485df97a205448adaea1d6b7a470ef49cb3766e7481e86441ec5e51bc2\nc5a584a7 2026-12-01T09:11:00Z ymnw.r: \"podinfo: staging sha-a42452f5\" -> sha-a42452f5@sha256:a42452f55072a9608561c76b6ef71dbaa0b63f927aa5ae0832cc24694186489e\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-03T08:30:00Z FailedCreate ReplicaSet/podinfo-staging-6c8d9e7f12: Error creating: admission webhook \"ivpol.validate.kyverno.svc-fail-finegrained-verify-podinfo-image\" denied the request: Policy verify-podinfo-image error: failed to evaluate policy: failed to verify image signature: no signatures found\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  },
+  {
+   "n": 7,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Admission and network denials, podinfo-staging",
+   "text": "Kyverno denied the new ReplicaSet: no signature for the new digest\nNetworkPolicies in the namespace (no event is written when a policy drops a packet):\n  allow-ingress-podinfo types=Ingress podSelector=map[app.kubernetes.io/name:podinfo-staging] created 2026-11-18T01:52:11Z\n  default-deny-all types=Ingress,Egress podSelector=map[] created 2026-11-18T01:52:11Z\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "225b14508092aeed532d7b7e6d5f94d1061dcd01",
+   "title": "podinfo: staging sha-dd9c8e48",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-dd9c8e48@sha256:dd9c8e485df97a205448adaea1d6b7a470ef49cb3766e7481e86441ec5e51bc2"
+  },
+  {
+   "sha": "c5a584a7422323e7f4b379c588c19c0037f6a10b",
+   "title": "podinfo: staging sha-a42452f5",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-a42452f5@sha256:a42452f55072a9608561c76b6ef71dbaa0b63f927aa5ae0832cc24694186489e"
+  }
+ ],
+ "expect": {
+  "root_cause": "image_or_admission_failure",
+  "action": "investigate"
+ },
+ "holdout": true
+}

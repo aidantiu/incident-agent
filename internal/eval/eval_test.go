@@ -102,6 +102,9 @@ func TestCaseValidationCatchesBadGroundTruth(t *testing.T) {
 func TestGradersOnCannedAnswers(t *testing.T) {
 	var outs []CaseOutcome
 	for _, c := range cases(t) {
+		if c.Canned == nil { // only the cases that carry an offline answer are graded offline; the rest need a model
+			continue
+		}
 		var runs []Grade
 		for i := 0; i < 2; i++ {
 			r := RunCase(context.Background(), c, Canned(c), budget, i)
@@ -223,5 +226,55 @@ func TestSelectHoldout(t *testing.T) {
 	}
 	if ids(Select(cs, "exclude")) != "a,c" || ids(Select(cs, "only")) != "b" || ids(Select(cs, "include")) != "a,b,c" {
 		t.Fatal("holdout selection")
+	}
+}
+
+// The catalogue keeps its promises: every label is covered, adversarial variants have their base, the held-out third
+// exists and is stratified, and the recorded cases are really from the cluster (they carry evidence, not an answer).
+func TestCatalogueShape(t *testing.T) {
+	cs := cases(t)
+	ids := map[string]Case{}
+	perLabel := map[string][2]int{} // [cases, held out]
+	holdout, recorded := 0, 0
+	for _, c := range cs {
+		ids[c.ID] = c
+		if c.BaseCase != "" {
+			continue
+		}
+		p := perLabel[c.Expect.RootCause]
+		p[0]++
+		if c.Holdout {
+			p[1]++
+		}
+		perLabel[c.Expect.RootCause] = p
+	}
+	for _, c := range cs {
+		if c.Holdout {
+			holdout++
+		}
+		if c.Provenance == "recorded" {
+			recorded++
+			if c.Canned != nil {
+				t.Errorf("%s: a recorded case must not carry an answer", c.ID)
+			}
+		}
+		if c.BaseCase != "" {
+			b, ok := ids[c.BaseCase]
+			if !ok || b.Holdout != c.Holdout || c.Provenance != "derived" {
+				t.Errorf("%s: variant must be derived from an existing base case in the same split", c.ID)
+			}
+		}
+	}
+	for _, l := range analysis.RootCauses {
+		p := perLabel[l]
+		if p[0] < 2 {
+			t.Errorf("label %s has %d base cases, want at least 2", l, p[0])
+		}
+		if p[0]-p[1] < 1 {
+			t.Errorf("label %s has every case held out", l)
+		}
+	}
+	if share := float64(holdout) / float64(len(cs)); share < 0.25 || share > 0.4 || len(cs) < 30 || recorded < 6 {
+		t.Errorf("catalogue: %d cases, %.0f%% held out, %d recorded", len(cs), 100*share, recorded)
 	}
 }

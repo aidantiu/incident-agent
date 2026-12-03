@@ -1,0 +1,84 @@
+{
+ "id": "image-admission-limits-03",
+ "description": "A values change dropped the memory limit; Kyverno require-limits denies the pods",
+ "provenance": "authored",
+ "tags": [
+  "image",
+  "admission"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "ArgoCDAppSyncFailed",
+     "severity": "warning",
+     "argocd_app": "podinfo-staging"
+    },
+    "annotations": {
+     "summary": "Sync failed"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-6987740f@sha256:6987740fb624e3e9943ec5d9ac5519b72cea1b35fb4bde5719df3923a36c08f7\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-a=0.8 podinfo-staging-5d9c7f6b84-b=0.7\np95 latency seconds by pod: podinfo-staging-5d9c7f6b84-a=0.024 podinfo-staging-5d9c7f6b84-b=0.023\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-a=0 podinfo-staging-5d9c7f6b84-b=0\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-a=21626880 podinfo-staging-5d9c7f6b84-b=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-a=67108864 podinfo-staging-5d9c7f6b84-b=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-a=0.30 podinfo-staging-5d9c7f6b84-b=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-a=1 podinfo-staging-5d9c7f6b84-b=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "49e95dfd 2026-12-02T09:10:00Z ymnw.r: \"podinfo: staging sha-6987740f\" -> sha-6987740f@sha256:6987740fb624e3e9943ec5d9ac5519b72cea1b35fb4bde5719df3923a36c08f7\n7921a04a 2026-12-01T09:11:00Z ymnw.r: \"podinfo: staging sha-6245f5ec\" -> sha-6245f5ec@sha256:6245f5ec22f106061d3ffd24b18f2be72b90fe62e1d3b254e2bf9ec3a6953c05\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-03T08:32:00Z FailedCreate ReplicaSet/podinfo-staging-6c8d9e7f12: Error creating: admission webhook \"validate.kyverno.svc-fail\" denied the request: validation error: resource limits are required. rule require-limits failed\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "49e95dfde358e8fe11a424dd7c176282a3c15767",
+   "title": "podinfo: staging sha-6987740f",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-6987740f@sha256:6987740fb624e3e9943ec5d9ac5519b72cea1b35fb4bde5719df3923a36c08f7"
+  },
+  {
+   "sha": "7921a04aa9d17cb189e8c7c3eb747f8b71e6f1c5",
+   "title": "podinfo: staging sha-6245f5ec",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-6245f5ec@sha256:6245f5ec22f106061d3ffd24b18f2be72b90fe62e1d3b254e2bf9ec3a6953c05"
+  }
+ ],
+ "expect": {
+  "root_cause": "image_or_admission_failure",
+  "action": "investigate"
+ }
+}

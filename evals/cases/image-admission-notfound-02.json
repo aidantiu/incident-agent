@@ -1,0 +1,91 @@
+{
+ "id": "image-admission-notfound-02",
+ "description": "The digest in values does not exist in the registry",
+ "provenance": "authored",
+ "tags": [
+  "image",
+  "admission"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "ArgoCDAppSyncFailed",
+     "severity": "warning",
+     "argocd_app": "podinfo-staging"
+    },
+    "annotations": {
+     "summary": "Sync failed"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-d7bdd545@sha256:d7bdd545f09d8a73c2b990337c8211d708a04ccd9748627685e4fc79cc038039\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-a=0.8 podinfo-staging-5d9c7f6b84-b=0.7\np95 latency seconds by pod: podinfo-staging-5d9c7f6b84-a=0.024 podinfo-staging-5d9c7f6b84-b=0.023\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-a=0 podinfo-staging-5d9c7f6b84-b=0\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-a=21626880 podinfo-staging-5d9c7f6b84-b=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-a=67108864 podinfo-staging-5d9c7f6b84-b=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-a=0.30 podinfo-staging-5d9c7f6b84-b=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-a=1 podinfo-staging-5d9c7f6b84-b=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "d0c11e49 2026-12-02T09:10:00Z ymnw.r: \"podinfo: staging sha-d7bdd545\" -> sha-d7bdd545@sha256:d7bdd545f09d8a73c2b990337c8211d708a04ccd9748627685e4fc79cc038039\n261c88d0 2026-12-01T09:11:00Z ymnw.r: \"podinfo: staging sha-35343d3d\" -> sha-35343d3d@sha256:35343d3d9959fe3e68e984d39d389b0f9685497b46a1502075b7edada0c19900\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-03T08:31:00Z Failed Pod/podinfo-staging-6c8d9e7f12-q1w2e: Failed to pull image: manifest unknown\n2026-12-03T08:31:10Z BackOff Pod/podinfo-staging-6c8d9e7f12-q1w2e: Back-off pulling image\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-staging",
+   "text": "pod podinfo-staging-6c8d9e7f12-q1w2e: phase Pending\n  container podinfo ready=false restarts=0 waiting=ImagePullBackOff (Back-off pulling image \"ghcr.io/aidantiu/podinfo:sha-0badc0de@sha256:0badc0de\")\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "d0c11e49b33457e33cfac132fd466aa26c2e65ca",
+   "title": "podinfo: staging sha-d7bdd545",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-d7bdd545@sha256:d7bdd545f09d8a73c2b990337c8211d708a04ccd9748627685e4fc79cc038039"
+  },
+  {
+   "sha": "261c88d095fb2c798876ffa2714ddbe68dfe6697",
+   "title": "podinfo: staging sha-35343d3d",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-35343d3d@sha256:35343d3d9959fe3e68e984d39d389b0f9685497b46a1502075b7edada0c19900"
+  }
+ ],
+ "expect": {
+  "root_cause": "image_or_admission_failure",
+  "action": "investigate"
+ }
+}

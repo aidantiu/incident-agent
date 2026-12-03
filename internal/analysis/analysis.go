@@ -13,7 +13,7 @@ import (
 )
 
 // PromptVersion is written into every issue footer; change it with the prompt file.
-const PromptVersion = "2026-11-30.2"
+const PromptVersion = "2026-12-03.1"
 
 //go:embed prompt/system.txt
 var SystemPrompt string

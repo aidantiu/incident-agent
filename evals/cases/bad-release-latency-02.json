@@ -1,0 +1,87 @@
+{
+ "id": "bad-release-latency-02",
+ "description": "New digest answers slowly (p95 1.9s) while the old one is fast; no 5xx",
+ "provenance": "authored",
+ "tags": [
+  "release",
+  "latency",
+  "no-5xx"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoRolloutAborted",
+     "severity": "warning",
+     "namespace": "podinfo-prod",
+     "rollout": "podinfo-prod"
+    },
+    "annotations": {
+     "summary": "Rollout aborted"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-prod",
+   "text": "rollout podinfo-prod: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-prod-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-11e2d4ba@sha256:11e2d4ba8e4e6556f3cdd96e443a19a3eb83ef447b09ffa4ea5c51018863e800\nreplicaset podinfo-prod-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-71b266d7@sha256:71b266d7d1ac6487db763a961d1ec40dc3195c7e0ad42cbe7488fa6ac05e7694\nanalysisrun podinfo-prod-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-prod-6c8d9e7f12-x7k2p=0.8 podinfo-prod-5d9c7f6b84-m4q9z=0.7\np95 latency seconds by pod: podinfo-prod-6c8d9e7f12-x7k2p=1.9 podinfo-prod-5d9c7f6b84-m4q9z=0.023\ncontainer restarts by pod: podinfo-prod-6c8d9e7f12-x7k2p=0 podinfo-prod-5d9c7f6b84-m4q9z=0\nmemory working set bytes by pod: podinfo-prod-6c8d9e7f12-x7k2p=21626880 podinfo-prod-5d9c7f6b84-m4q9z=21725184\nmemory limit bytes by pod: podinfo-prod-6c8d9e7f12-x7k2p=67108864 podinfo-prod-5d9c7f6b84-m4q9z=67108864\ncpu throttled ratio by pod: podinfo-prod-6c8d9e7f12-x7k2p=0.31 podinfo-prod-5d9c7f6b84-m4q9z=0.30\ntargets up by pod: podinfo-prod-6c8d9e7f12-x7k2p=1 podinfo-prod-5d9c7f6b84-m4q9z=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "f155153a 2026-12-03T09:10:00Z ymnw.r: \"podinfo: prod sha-11e2d4ba\" -> sha-11e2d4ba@sha256:11e2d4ba8e4e6556f3cdd96e443a19a3eb83ef447b09ffa4ea5c51018863e800\n0ece2230 2026-12-02T09:11:00Z ymnw.r: \"podinfo: prod sha-71b266d7\" -> sha-71b266d7@sha256:71b266d7d1ac6487db763a961d1ec40dc3195c7e0ad42cbe7488fa6ac05e7694\n93687c9c 2026-12-01T09:12:00Z ymnw.r: \"podinfo: prod sha-730a1acf\" -> sha-730a1acf@sha256:730a1acf72ffed70ec7f562de8a6dc2357c35c2101250cd568d301bff4e1bfa4\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-prod",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "f155153a4296e558531ce6c522b7ff3c63686b72",
+   "title": "podinfo: prod sha-11e2d4ba",
+   "author": "ymnw.r",
+   "date": "2026-12-03T09:10:00Z",
+   "tag": "sha-11e2d4ba@sha256:11e2d4ba8e4e6556f3cdd96e443a19a3eb83ef447b09ffa4ea5c51018863e800"
+  },
+  {
+   "sha": "0ece2230891da62061c6a72fe7ae7b84acda6142",
+   "title": "podinfo: prod sha-71b266d7",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:11:00Z",
+   "tag": "sha-71b266d7@sha256:71b266d7d1ac6487db763a961d1ec40dc3195c7e0ad42cbe7488fa6ac05e7694"
+  },
+  {
+   "sha": "93687c9c02ece3f073f755baad23b04d6661bf94",
+   "title": "podinfo: prod sha-730a1acf",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:12:00Z",
+   "tag": "sha-730a1acf@sha256:730a1acf72ffed70ec7f562de8a6dc2357c35c2101250cd568d301bff4e1bfa4"
+  }
+ ],
+ "expect": {
+  "root_cause": "bad_release_latency",
+  "action": "revert_digest",
+  "revert_to": "sha-71b266d7@sha256:71b266d7d1ac6487db763a961d1ec40dc3195c7e0ad42cbe7488fa6ac05e7694"
+ }
+}

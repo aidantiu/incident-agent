@@ -158,6 +158,51 @@ func (k *Kube) Collect(ctx context.Context, t evidence.Trigger) ([]evidence.Item
 		items = append(items, evidence.Item{N: evidence.ItemRollout, Source: "kubernetes", Trusted: true, Title: "Rollout, ReplicaSets and AnalysisRuns, " + ns, Text: sb.String()})
 	}
 
+	// Pods that are not Ready or have restarted: phase, why a container waits, why the last one terminated. The reason a
+	// container died (OOMKilled, CreateContainerConfigError, CrashLoopBackOff) is not in any event and not in the Rollout.
+	var pods map[string]any
+	if err := k.get(ctx, "/api/v1/namespaces/"+ns+"/pods", &pods); err != nil {
+		errs = append(errs, "pods: "+err.Error())
+	} else {
+		var pb strings.Builder
+		for _, p := range list(pods) {
+			name := s(p, "metadata", "name")
+			css, _ := p["status"].(map[string]any)["containerStatuses"].([]any)
+			var parts []string
+			for _, c := range css {
+				cm, _ := c.(map[string]any)
+				ready := s(cm, "ready") == "true"
+				restarts := s(cm, "restartCount")
+				wait := s(cm, "state", "waiting", "reason")
+				last := s(cm, "lastState", "terminated", "reason")
+				if ready && restarts == "0" && wait == "" {
+					continue
+				}
+				d := fmt.Sprintf("container %s ready=%v restarts=%s", s(cm, "name"), ready, restarts)
+				if wait != "" {
+					d += " waiting=" + wait + " (" + cut(s(cm, "state", "waiting", "message"), 160) + ")"
+				}
+				if last != "" {
+					d += fmt.Sprintf(" last-terminated=%s exitCode=%s", last, s(cm, "lastState", "terminated", "exitCode"))
+				}
+				parts = append(parts, d)
+			}
+			if s(p, "status", "phase") != "Running" || len(parts) > 0 {
+				fmt.Fprintf(&pb, "pod %s: phase %s", name, s(p, "status", "phase"))
+				if r := s(p, "status", "reason"); r != "" {
+					fmt.Fprintf(&pb, " reason %s", r)
+				}
+				pb.WriteString("\n")
+				for _, d := range parts {
+					pb.WriteString("  " + d + "\n")
+				}
+			}
+		}
+		if pb.Len() > 0 {
+			items = append(items, evidence.Item{N: evidence.ItemPods, Source: "kubernetes", Trusted: false, Title: "Pods that are not Ready or have restarted, " + ns, Text: pb.String()})
+		}
+	}
+
 	// E3 and E7: events (messages can carry outside text, so they are untrusted)
 	var ev map[string]any
 	if err := k.get(ctx, "/api/v1/namespaces/"+ns+"/events", &ev); err != nil {
@@ -184,6 +229,21 @@ func (k *Kube) Collect(ctx context.Context, t evidence.Trigger) ([]evidence.Item
 		}
 		if warn.Len() > 0 {
 			items = append(items, evidence.Item{N: evidence.ItemEvents, Source: "kubernetes", Title: "Warning events, " + ns, Text: warn.String()})
+		}
+		var np map[string]any
+		if e := k.get(ctx, "/apis/networking.k8s.io/v1/namespaces/"+ns+"/networkpolicies", &np); e != nil {
+			errs = append(errs, "networkpolicies: "+e.Error())
+		} else if l := list(np); len(l) > 0 {
+			deny.WriteString("NetworkPolicies in the namespace (no event is written when a policy drops a packet):\n")
+			for _, p := range l {
+				types, _ := p["spec"].(map[string]any)["policyTypes"].([]any)
+				var ts []string
+				for _, t := range types {
+					ts = append(ts, fmt.Sprint(t))
+				}
+				sel, _ := p["spec"].(map[string]any)["podSelector"].(map[string]any)["matchLabels"].(map[string]any)
+				fmt.Fprintf(&deny, "  %s types=%s podSelector=%v created %s\n", s(p, "metadata", "name"), strings.Join(ts, ","), sel, s(p, "metadata", "creationTimestamp"))
+			}
 		}
 		if deny.Len() > 0 {
 			items = append(items, evidence.Item{N: evidence.ItemDenials, Source: "kubernetes", Title: "Admission and network denials, " + ns, Text: deny.String()})
