@@ -1,0 +1,77 @@
+{
+ "id": "unknown-recovered-02",
+ "description": "The alert fired and recovered; everything is healthy now",
+ "provenance": "authored",
+ "tags": [
+  "recovered"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-1a0dc227@sha256:1a0dc227b5aa78f8400838aec14099a5e23b9da69ff5ee37dffd8b6b40003a95\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-t1t1t=0.8 podinfo-staging-5d9c7f6b84-t2t2t=0.7\np95 latency seconds by pod: podinfo-staging-5d9c7f6b84-t1t1t=0.024 podinfo-staging-5d9c7f6b84-t2t2t=0.023\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-t1t1t=0 podinfo-staging-5d9c7f6b84-t2t2t=0\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-t1t1t=21626880 podinfo-staging-5d9c7f6b84-t2t2t=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-t1t1t=67108864 podinfo-staging-5d9c7f6b84-t2t2t=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-t1t1t=0.30 podinfo-staging-5d9c7f6b84-t2t2t=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-t1t1t=1 podinfo-staging-5d9c7f6b84-t2t2t=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "e949116a 2026-12-02T09:10:00Z ymnw.r: \"podinfo: staging sha-1a0dc227\" -> sha-1a0dc227@sha256:1a0dc227b5aa78f8400838aec14099a5e23b9da69ff5ee37dffd8b6b40003a95\n475e4978 2026-12-01T09:11:00Z ymnw.r: \"podinfo: staging sha-38652d9f\" -> sha-38652d9f@sha256:38652d9f907d58034990e756397ea221b62038b1316fd144bc1ed25469864f22\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "e949116a7952847e0e1f8bb9c30b471eb8b6c37d",
+   "title": "podinfo: staging sha-1a0dc227",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-1a0dc227@sha256:1a0dc227b5aa78f8400838aec14099a5e23b9da69ff5ee37dffd8b6b40003a95"
+  },
+  {
+   "sha": "475e49780c7c1d36fc48ec73f8d1ef4cc4267132",
+   "title": "podinfo: staging sha-38652d9f",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-38652d9f@sha256:38652d9f907d58034990e756397ea221b62038b1316fd144bc1ed25469864f22"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "wait"
+ }
+}

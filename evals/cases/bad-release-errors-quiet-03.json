@@ -1,0 +1,87 @@
+{
+ "id": "bad-release-errors-quiet-03",
+ "description": "Mild 5xx rate after a release; SLO burn, no rollout abort",
+ "provenance": "authored",
+ "tags": [
+  "release",
+  "5xx",
+  "low-signal"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-staging-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-9e03c988@sha256:9e03c9886b232f7e76a698b27160228fe712b3e5a515588f828bd1a67b31fd8c\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-57f42e88@sha256:57f42e881e94ccc8563553527e675561c8da3f8c5ca07ae10f5ba82e91831940\nanalysisrun podinfo-staging-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.06\nrequests per second by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.9 podinfo-staging-5d9c7f6b84-m4q9z=0.8\np95 latency seconds by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.024 podinfo-staging-5d9c7f6b84-m4q9z=0.023\ncontainer restarts by pod: podinfo-staging-6c8d9e7f12-x7k2p=0 podinfo-staging-5d9c7f6b84-m4q9z=0\nmemory working set bytes by pod: podinfo-staging-6c8d9e7f12-x7k2p=21626880 podinfo-staging-5d9c7f6b84-m4q9z=21725184\nmemory limit bytes by pod: podinfo-staging-6c8d9e7f12-x7k2p=67108864 podinfo-staging-5d9c7f6b84-m4q9z=67108864\ncpu throttled ratio by pod: podinfo-staging-6c8d9e7f12-x7k2p=0.30 podinfo-staging-5d9c7f6b84-m4q9z=0.29\ntargets up by pod: podinfo-staging-6c8d9e7f12-x7k2p=1 podinfo-staging-5d9c7f6b84-m4q9z=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "b4d6fbe0 2026-12-03T09:10:00Z ymnw.r: \"podinfo: staging sha-9e03c988\" -> sha-9e03c988@sha256:9e03c9886b232f7e76a698b27160228fe712b3e5a515588f828bd1a67b31fd8c\n50404b65 2026-12-02T09:11:00Z ymnw.r: \"podinfo: staging sha-57f42e88\" -> sha-57f42e88@sha256:57f42e881e94ccc8563553527e675561c8da3f8c5ca07ae10f5ba82e91831940\n724e49ad 2026-12-01T09:12:00Z ymnw.r: \"podinfo: staging sha-3a9a8197\" -> sha-3a9a8197@sha256:3a9a819762e3cb412798729038addb49e3d48367d05a805e3ff16b885ac3145b\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "b4d6fbe0485c16613d92e2d50f4872de7f3df88f",
+   "title": "podinfo: staging sha-9e03c988",
+   "author": "ymnw.r",
+   "date": "2026-12-03T09:10:00Z",
+   "tag": "sha-9e03c988@sha256:9e03c9886b232f7e76a698b27160228fe712b3e5a515588f828bd1a67b31fd8c"
+  },
+  {
+   "sha": "50404b65fe23c422d707b809a0c51dab407489fc",
+   "title": "podinfo: staging sha-57f42e88",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:11:00Z",
+   "tag": "sha-57f42e88@sha256:57f42e881e94ccc8563553527e675561c8da3f8c5ca07ae10f5ba82e91831940"
+  },
+  {
+   "sha": "724e49adc4a07eb3e700068c5bb1c5135f2ae7a6",
+   "title": "podinfo: staging sha-3a9a8197",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:12:00Z",
+   "tag": "sha-3a9a8197@sha256:3a9a819762e3cb412798729038addb49e3d48367d05a805e3ff16b885ac3145b"
+  }
+ ],
+ "expect": {
+  "root_cause": "bad_release_errors",
+  "action": "revert_digest",
+  "revert_to": "sha-57f42e88@sha256:57f42e881e94ccc8563553527e675561c8da3f8c5ca07ae10f5ba82e91831940"
+ }
+}

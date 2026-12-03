@@ -89,5 +89,6 @@
    }
   ],
   "action": "investigate"
- }
+ },
+ "holdout": true
 }

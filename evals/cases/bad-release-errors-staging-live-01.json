@@ -1,0 +1,117 @@
+{
+ "id": "bad-release-errors-staging-live-01",
+ "description": "Staging canary aborted: the new digest sha-a6b5a238 answers with 5xx (fault injection on the canary) and the analysis run failed; the previous digest sha-f005a32d is healthy",
+ "provenance": "recorded",
+ "tags": [
+  "release",
+  "5xx",
+  "canary-abort",
+  "recorded-live"
+ ],
+ "webhook": {
+  "alerts": [
+   {
+    "annotations": {
+     "summary": "Staging canary aborted: the new digest sha-a6b5a238 answers with 5xx (fault injection on the canary) and the analysis run failed; the previous digest sha-f005a32d is healthy"
+    },
+    "labels": {
+     "alertname": "PodinfoRolloutAborted",
+     "namespace": "podinfo-staging",
+     "rollout": "podinfo-staging",
+     "severity": "warning"
+    },
+    "startsAt": "2026-12-03T07:07:16Z",
+    "status": "firing"
+   }
+  ],
+  "groupKey": "recorded",
+  "status": "firing",
+  "version": "4"
+ },
+ "items": [
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  },
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \\\"canary-5xx-ratio\\\" assessed Failed due to failed (1) > failureLimit (0)\", step 0, replicas 2 ready 2 updated \n  condition Available=True reason AvailableReason: Rollout has minimum availability\n  condition Healthy=False reason RolloutHealthy: Rollout is not healthy\n  condition Completed=False reason RolloutCompleted: RolloutCompleted\n  condition Progressing=False reason RolloutAborted: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \"canary-5xx-ratio\" assessed Failed due to failed (1) > failureLimit (0)\nreplicaset podinfo-staging-55988d4f7b: created 2026-11-18T02:55:11Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\nreplicaset podinfo-staging-7f477f5b85: created 2026-11-17T09:47:35Z, replicas 0 ready , image ghcr.io/aidantiu/podinfo:sha-87748a8e@sha256:2c3579210d766c0e4f1e4b1ab65c23fe3aad1009cd88712d9dd363709ee6e001\nanalysisrun podinfo-staging-55988d4f7b-12-1: phase Successful\n  metric canary-5xx-ratio: phase Successful value=[0](Successful) value=[0](Successful) value=[0](Successful)\nanalysisrun podinfo-staging-8576db94d-11-1: phase Successful\n  metric canary-5xx-ratio: phase Successful value=[0](Successful) value=[0](Successful) value=[0](Successful)\nanalysisrun podinfo-staging-8576db94d-13-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.7045454545454545](Failed)\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-03T07:06:58Z Unhealthy Pod/podinfo-staging-8576db94d-qm54t: Readiness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n2026-12-03T07:06:55Z Unhealthy Pod/podinfo-staging-8576db94d-qm54t: Liveness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n2026-12-03T07:06:51Z AnalysisRunFailed AnalysisRun/podinfo-staging-8576db94d-13-1: Analysis Completed. Result: Failed\n2026-12-03T07:06:51Z MetricFailed AnalysisRun/podinfo-staging-8576db94d-13-1: Metric 'canary-5xx-ratio' Completed. Result: Failed\n2026-12-03T07:06:51Z AnalysisRunFailed Rollout/podinfo-staging: Step Analysis Run 'podinfo-staging-8576db94d-13-1' Status New: 'Failed' Previous: 'Running'\n2026-12-03T07:06:51Z RolloutAborted Rollout/podinfo-staging: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \"canary-5xx-ratio\" assessed Failed due to failed (1) > failureLimit (0)\n2026-12-03T07:03:52Z Unhealthy Pod/podinfo-staging-55988d4f7b-5jzw4: Readiness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n2026-12-03T07:03:51Z Unhealthy Pod/podinfo-staging-55988d4f7b-5jzw4: Liveness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n2026-12-03T07:01:44Z Unhealthy Pod/podinfo-staging-8576db94d-ngj9p: Liveness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n2026-12-03T06:56:40Z Unhealthy Pod/podinfo-staging-8576db94d-j8ngg: Readiness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n2026-12-03T06:47:18Z Unhealthy Pod/podinfo-staging-55988d4f7b-wxt6h: Readiness probe errored and resulted in unknown state: rpc error: code = Canceled desc = context canceled\n"
+  },
+  {
+   "n": 7,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Admission and network denials, podinfo-staging",
+   "text": "NetworkPolicies in the namespace (no event is written when a policy drops a packet):\n  allow-ingress-podinfo types=Ingress podSelector=map[app.kubernetes.io/name:podinfo-staging] created 2026-11-18T01:52:11Z\n  default-deny-all types=Ingress,Egress podSelector=map[] created 2026-11-18T01:52:11Z\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-55988d4f7b-dqtrc=0.65\np95 latency seconds by pod: podinfo-staging-55988d4f7b-dqtrc=0.023749999999999997\ncontainer restarts by pod: podinfo-staging-55988d4f7b-2cqdw=0 podinfo-staging-55988d4f7b-dqtrc=0\nmemory working set bytes by pod: podinfo-staging-55988d4f7b-dqtrc=19845120 podinfo-staging-8576db94d-qm54t=58998784\nmemory limit bytes by pod: podinfo-staging-55988d4f7b-2cqdw=67108864 podinfo-staging-55988d4f7b-dqtrc=67108864\ncpu throttled ratio by pod: podinfo-staging-55988d4f7b-5jzw4=0.2970311598694969 podinfo-staging-55988d4f7b-dqtrc=0.29698679415222046 podinfo-staging-8576db94d-qm54t=0.26884058681590856\ntargets up by pod: podinfo-staging-55988d4f7b-dqtrc=1 podinfo-staging-8576db94d-qm54t=1\nnode memory used ratio: kube-prometheus-stack-prometheus-node-exporter-8rwlv=0.7138580440666453\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "80a4784e 2026-12-03T07:03:18Z ymnw.r: \"podinfo: staging sha-a6b5a238 (phase 6 wave C: canary-abort recording, faults injected on the canary\u2026\" -> sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c\ncc8742fb 2026-12-03T06:55:49Z ymnw.r: \"podinfo: staging back to sha-f005a32d (phase 6 wave C, restore the baseline) (#136)\" -> sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\n6a7abcc3 2026-12-03T06:46:32Z ymnw.r: \"podinfo: staging sha-a6b5a238 (phase 6 wave C: recorded canary-abort case, staging only) (#135)\" -> sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c\nc5557319 2026-11-30T14:17:59Z ymnwri-incident-agent[bot]: \"podinfo: revert staging to sha-f005a32d (#123)\" -> sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\ne762aade 2026-11-30T14:11:08Z ymnw.r: \"podinfo: staging sha-a6b5a238 (phase 5 wave D: live incident exercise) (#121)\" -> sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "80a4784e14d2cf27a0c5b1c6b3795e5b6bb0011a",
+   "title": "podinfo: staging sha-a6b5a238 (phase 6 wave C: canary-abort recording, faults injected on the canary) (#137)",
+   "author": "ymnw.r",
+   "date": "2026-12-03T07:03:18Z",
+   "tag": "sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c"
+  },
+  {
+   "sha": "cc8742fbe673dbd175d11f07063f9cbdcc510fc7",
+   "title": "podinfo: staging back to sha-f005a32d (phase 6 wave C, restore the baseline) (#136)",
+   "author": "ymnw.r",
+   "date": "2026-12-03T06:55:49Z",
+   "tag": "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+  },
+  {
+   "sha": "6a7abcc34fdaada649be483627aaf440129e64ee",
+   "title": "podinfo: staging sha-a6b5a238 (phase 6 wave C: recorded canary-abort case, staging only) (#135)",
+   "author": "ymnw.r",
+   "date": "2026-12-03T06:46:32Z",
+   "tag": "sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c"
+  },
+  {
+   "sha": "c555731924f214f0605f1dfd4e5a8f81ea52fd74",
+   "title": "podinfo: revert staging to sha-f005a32d (#123)",
+   "author": "ymnwri-incident-agent[bot]",
+   "date": "2026-11-30T14:17:59Z",
+   "tag": "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+  },
+  {
+   "sha": "e762aadee50085180fd9a9c57f46d10f4f42b184",
+   "title": "podinfo: staging sha-a6b5a238 (phase 5 wave D: live incident exercise) (#121)",
+   "author": "ymnw.r",
+   "date": "2026-11-30T14:11:08Z",
+   "tag": "sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c"
+  }
+ ],
+ "expect": {
+  "root_cause": "bad_release_errors",
+  "action": "revert_digest",
+  "revert_to": "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+ }
+}

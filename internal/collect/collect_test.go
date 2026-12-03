@@ -89,6 +89,10 @@ func kubeServer(t *testing.T, fail bool) *httptest.Server {
 			w.Write([]byte(`{"items":[{"metadata":{"name":"ar-1","creationTimestamp":"2026-11-30T10:00:00Z"},"status":{"phase":"Failed","metricResults":[{"name":"canary-5xx-ratio","phase":"Failed","measurements":[{"value":"[0.667]","phase":"Failed"}]}]}},{"metadata":{"name":"ar-ancient","creationTimestamp":"2026-11-01T10:00:00Z"},"status":{"phase":"Successful"}}]}`))
 		case strings.HasSuffix(r.URL.Path, "/events"):
 			w.Write([]byte(`{"items":[{"type":"Normal","reason":"Scheduled","message":"ok","lastTimestamp":"2026-11-30T10:00:01Z","involvedObject":{"kind":"Pod","name":"p"}},{"type":"Warning","reason":"FailedCreate","message":"admission webhook \"vpol\" denied the request: Policy require-limits failed","lastTimestamp":"2026-11-30T10:00:02Z","involvedObject":{"kind":"ReplicaSet","name":"rs"}},{"type":"Warning","reason":"Unhealthy","message":"probe failed","lastTimestamp":"2026-11-30T10:00:03Z","involvedObject":{"kind":"Pod","name":"p"}}]}`))
+		case strings.HasSuffix(r.URL.Path, "/pods"):
+			w.Write([]byte(`{"items":[{"metadata":{"name":"fault-oom-1"},"status":{"phase":"Running","containerStatuses":[{"name":"c","ready":false,"restartCount":3,"state":{"waiting":{"reason":"CrashLoopBackOff","message":"back-off"}},"lastState":{"terminated":{"reason":"OOMKilled","exitCode":137}}}]}},{"metadata":{"name":"healthy"},"status":{"phase":"Running","containerStatuses":[{"name":"c","ready":true,"restartCount":0,"state":{"running":{}}}]}}]}`))
+		case strings.HasSuffix(r.URL.Path, "/networkpolicies"):
+			w.Write([]byte(`{"items":[{"metadata":{"name":"default-deny","creationTimestamp":"2026-11-01T00:00:00Z"},"spec":{"policyTypes":["Ingress","Egress"],"podSelector":{}}}]}`))
 		default:
 			w.WriteHeader(404)
 		}
@@ -100,7 +104,7 @@ func TestKubeCollectsRolloutEventsAndDenials(t *testing.T) {
 	defer srv.Close()
 	k := &Kube{Base: srv.URL, Token: func() string { return "tok" }, HC: srv.Client(), Now: func() time.Time { return time.Date(2026, 11, 30, 10, 10, 0, 0, time.UTC) }}
 	items, err := k.Collect(context.Background(), trig)
-	if err != nil || len(items) != 3 {
+	if err != nil || len(items) != 4 {
 		t.Fatalf("%v %d", err, len(items))
 	}
 	by := map[int]evidence.Item{}
@@ -118,6 +122,12 @@ func TestKubeCollectsRolloutEventsAndDenials(t *testing.T) {
 	}
 	if !by[evidence.ItemRollout].Trusted || by[evidence.ItemEvents].Trusted || by[evidence.ItemDenials].Trusted {
 		t.Error("event text is untrusted, rollout status is trusted")
+	}
+	if pt := by[evidence.ItemPods].Text; !strings.Contains(pt, "fault-oom-1") || !strings.Contains(pt, "last-terminated=OOMKilled exitCode=137") || !strings.Contains(pt, "waiting=CrashLoopBackOff") || strings.Contains(pt, "healthy") {
+		t.Errorf("pods: %q", pt)
+	}
+	if !strings.Contains(by[evidence.ItemDenials].Text, "default-deny types=Ingress,Egress") {
+		t.Errorf("network policies missing: %q", by[evidence.ItemDenials].Text)
 	}
 	if !strings.Contains(by[evidence.ItemDenials].Text, "denied the request") || strings.Contains(by[evidence.ItemEvents].Text, "Scheduled") {
 		t.Errorf("events: %q / %q", by[evidence.ItemEvents].Text, by[evidence.ItemDenials].Text)
@@ -179,7 +189,7 @@ func TestMultiKeepsGoingWhenOneCollectorFails(t *testing.T) {
 		Kube: &Kube{Base: good.URL, Token: func() string { return "tok" }, HC: good.Client(), Now: func() time.Time { return time.Date(2026, 11, 30, 10, 10, 0, 0, time.UTC) }},
 	}
 	c, err := m.Collect(context.Background(), trig)
-	if err != nil || len(c.Items) != 3 || len(c.Errors) != 1 || !strings.HasPrefix(c.Errors[0], "prometheus:") {
+	if err != nil || len(c.Items) != 4 || len(c.Errors) != 1 || !strings.HasPrefix(c.Errors[0], "prometheus:") {
 		t.Fatalf("%v %d %v", err, len(c.Items), c.Errors)
 	}
 	if _, err := m.Collect(context.Background(), evidence.Trigger{Env: "../../etc"}); err == nil {

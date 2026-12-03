@@ -1,0 +1,65 @@
+{
+ "id": "unknown-thin-evidence-01",
+ "description": "Metrics, logs and Kubernetes collectors all failed; only Git history is available",
+ "provenance": "authored",
+ "tags": [
+  "thin",
+  "collector-failure"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: query failed\nrequests per second by pod: query failed\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "e949116a 2026-12-02T09:10:00Z ymnw.r: \"podinfo: staging sha-1a0dc227\" -> sha-1a0dc227@sha256:1a0dc227b5aa78f8400838aec14099a5e23b9da69ff5ee37dffd8b6b40003a95\n475e4978 2026-12-01T09:11:00Z ymnw.r: \"podinfo: staging sha-38652d9f\" -> sha-38652d9f@sha256:38652d9f907d58034990e756397ea221b62038b1316fd144bc1ed25469864f22\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "e949116a7952847e0e1f8bb9c30b471eb8b6c37d",
+   "title": "podinfo: staging sha-1a0dc227",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-1a0dc227@sha256:1a0dc227b5aa78f8400838aec14099a5e23b9da69ff5ee37dffd8b6b40003a95"
+  },
+  {
+   "sha": "475e49780c7c1d36fc48ec73f8d1ef4cc4267132",
+   "title": "podinfo: staging sha-38652d9f",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-38652d9f@sha256:38652d9f907d58034990e756397ea221b62038b1316fd144bc1ed25469864f22"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "investigate"
+ },
+ "holdout": true
+}

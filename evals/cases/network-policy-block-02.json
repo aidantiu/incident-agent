@@ -1,0 +1,85 @@
+{
+ "id": "network-policy-block-02",
+ "description": "Requests from podinfo to a backend time out since a policy was applied",
+ "provenance": "authored",
+ "tags": [
+  "network",
+  "timeout"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-prod",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-prod",
+   "text": "rollout podinfo-prod: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-prod-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-2daa9a96@sha256:2daa9a9645f3981aa934220be6b5b700bb212f9366368346ec5b93be428bdefc\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: podinfo-prod-5d9c7f6b84-g7h8i=0.4 podinfo-prod-5d9c7f6b84-j9k0l=0.4\nrequests per second by pod: podinfo-prod-5d9c7f6b84-g7h8i=0.8 podinfo-prod-5d9c7f6b84-j9k0l=0.7\np95 latency seconds by pod: podinfo-prod-5d9c7f6b84-g7h8i=0.024 podinfo-prod-5d9c7f6b84-j9k0l=0.023\ncontainer restarts by pod: podinfo-prod-5d9c7f6b84-g7h8i=0 podinfo-prod-5d9c7f6b84-j9k0l=0\nmemory working set bytes by pod: podinfo-prod-5d9c7f6b84-g7h8i=21626880 podinfo-prod-5d9c7f6b84-j9k0l=21725184\nmemory limit bytes by pod: podinfo-prod-5d9c7f6b84-g7h8i=67108864 podinfo-prod-5d9c7f6b84-j9k0l=67108864\ncpu throttled ratio by pod: podinfo-prod-5d9c7f6b84-g7h8i=0.30 podinfo-prod-5d9c7f6b84-j9k0l=0.29\ntargets up by pod: podinfo-prod-5d9c7f6b84-g7h8i=1 podinfo-prod-5d9c7f6b84-j9k0l=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "d7af8741 2026-12-02T09:10:00Z ymnw.r: \"podinfo: prod sha-2daa9a96\" -> sha-2daa9a96@sha256:2daa9a9645f3981aa934220be6b5b700bb212f9366368346ec5b93be428bdefc\n893463f5 2026-12-01T09:11:00Z ymnw.r: \"podinfo: prod sha-195c1b3b\" -> sha-195c1b3b@sha256:195c1b3b93ce9a3715380b8036c488c332cc8ec62991e8f76c0b0d29577ee55c\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-prod",
+   "text": "2026-12-03T08:45:00Z level=error msg=\"upstream request failed\" err=\"dial tcp [REDACTED:ipv4]:9898: i/o timeout\"\n2026-12-03T08:45:00Z level=error msg=\"upstream request failed\" err=\"dial tcp [REDACTED:ipv4]:9898: i/o timeout\"\n2026-12-03T08:45:00Z level=error msg=\"upstream request failed\" err=\"dial tcp [REDACTED:ipv4]:9898: i/o timeout\"\n"
+  },
+  {
+   "n": 7,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Admission and network denials, podinfo-prod",
+   "text": "NetworkPolicies in the namespace (no event is written when a policy drops a packet):\n  allow-ingress-podinfo types=Ingress podSelector=map[app.kubernetes.io/name:podinfo-prod] created 2026-11-18T01:52:11Z\n  default-deny-all types=Ingress,Egress podSelector=map[] created 2026-11-18T01:52:11Z\n  default-deny-egress types=Egress podSelector=map[] created 2026-12-03T08:40:00Z\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "d7af8741c17ce70aad158edf777ac631dad879e8",
+   "title": "podinfo: prod sha-2daa9a96",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-2daa9a96@sha256:2daa9a9645f3981aa934220be6b5b700bb212f9366368346ec5b93be428bdefc"
+  },
+  {
+   "sha": "893463f5765062dd06a8e1830dd6162bf48b14b6",
+   "title": "podinfo: prod sha-195c1b3b",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-195c1b3b@sha256:195c1b3b93ce9a3715380b8036c488c332cc8ec62991e8f76c0b0d29577ee55c"
+  }
+ ],
+ "expect": {
+  "root_cause": "network_policy_block",
+  "action": "investigate"
+ }
+}

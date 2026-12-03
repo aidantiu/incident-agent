@@ -1,0 +1,116 @@
+{
+ "id": "cpu-staging-01",
+ "description": "A throwaway deployment in staging spins a busy loop against a 20m CPU limit and is throttled almost all the time; podinfo itself is healthy",
+ "provenance": "recorded",
+ "tags": [
+  "fault:cpu",
+  "recorded-live",
+  "cleaned:earlier-fault-logs"
+ ],
+ "webhook": {
+  "alerts": [
+   {
+    "annotations": {
+     "summary": "A throwaway deployment in staging spins a busy loop against a 20m CPU limit and is throttled almost all the time; podinfo itself is healthy"
+    },
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "namespace": "podinfo-staging",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "latency"
+    },
+    "startsAt": "2026-12-03T06:42:32Z",
+    "status": "firing"
+   }
+  ],
+  "groupKey": "recorded",
+  "status": "firing",
+  "version": "4"
+ },
+ "items": [
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  },
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Completed=True reason RolloutCompleted: RolloutCompleted\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\n  condition Progressing=True reason NewReplicaSetAvailable: ReplicaSet \"podinfo-staging-55988d4f7b\" has successfully progressed.\n  condition Available=True reason AvailableReason: Rollout has minimum availability\nreplicaset fault-cpu-67f8574745: created 2026-12-03T06:40:01Z, replicas 1 ready 1, image busybox:1.36.1\nreplicaset podinfo-staging-55988d4f7b: created 2026-11-18T02:55:11Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-staging",
+   "text": "pod podinfo-staging-55988d4f7b-5cfxl: phase Running\n  container podinfo ready=true restarts=1 last-terminated=Unknown exitCode=255\npod podinfo-staging-55988d4f7b-wxt6h: phase Running\n  container podinfo ready=true restarts=1 last-terminated=Unknown exitCode=255\n"
+  },
+  {
+   "n": 7,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Admission and network denials, podinfo-staging",
+   "text": "NetworkPolicies in the namespace (no event is written when a policy drops a packet):\n  allow-ingress-podinfo types=Ingress podSelector=map[app.kubernetes.io/name:podinfo-staging] created 2026-11-18T01:52:11Z\n  default-deny-all types=Ingress,Egress podSelector=map[] created 2026-11-18T01:52:11Z\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-55988d4f7b-5cfxl=0.7166666666666667 podinfo-staging-55988d4f7b-wxt6h=0.7\np95 latency seconds by pod: podinfo-staging-55988d4f7b-5cfxl=0.02375 podinfo-staging-55988d4f7b-wxt6h=0.02375\ncontainer restarts by pod: fault-cpu-67f8574745-kxpcv=0 podinfo-staging-55988d4f7b-5cfxl=1 podinfo-staging-55988d4f7b-wxt6h=1\nmemory working set bytes by pod: fault-cpu-67f8574745-kxpcv=319488 podinfo-staging-55988d4f7b-5cfxl=21090304 podinfo-staging-55988d4f7b-wxt6h=22163456\nmemory limit bytes by pod: fault-cpu-67f8574745-kxpcv=16777216 podinfo-staging-55988d4f7b-5cfxl=67108864 podinfo-staging-55988d4f7b-wxt6h=67108864\ncpu throttled ratio by pod: fault-cpu-67f8574745-kxpcv=0.9942629458380994 podinfo-staging-55988d4f7b-5cfxl=0.3055843936198763 podinfo-staging-55988d4f7b-wxt6h=0.2994981258396882\ntargets up by pod: podinfo-staging-55988d4f7b-5cfxl=1 podinfo-staging-55988d4f7b-wxt6h=1\nnode memory used ratio: kube-prometheus-stack-prometheus-node-exporter-8rwlv=0.7339875065605994\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "c5557319 2026-11-30T14:17:59Z ymnwri-incident-agent[bot]: \"podinfo: revert staging to sha-f005a32d (#123)\" -> sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\ne762aade 2026-11-30T14:11:08Z ymnw.r: \"podinfo: staging sha-a6b5a238 (phase 5 wave D: live incident exercise) (#121)\" -> sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c\n384ec2b2 2026-11-30T13:54:01Z ymnw.r: \"podinfo: staging back to sha-f005a32d (revert after the agent abort exercise, as the agent's issue p\u2026\" -> sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\n8ea9e5d6 2026-11-30T13:42:20Z ymnw.r: \"podinfo: staging sha-a6b5a238 (phase 5 wave C: abort exercise for the incident agent) (#116)\" -> sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c\n58e561d6 2026-11-18T02:53:52Z ymnw.r: \"podinfo: staging sha-f005a32d (new template: real canary under enforced Kyverno policies, wave E) (#\u2026\" -> sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "c555731924f214f0605f1dfd4e5a8f81ea52fd74",
+   "title": "podinfo: revert staging to sha-f005a32d (#123)",
+   "author": "ymnwri-incident-agent[bot]",
+   "date": "2026-11-30T14:17:59Z",
+   "tag": "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+  },
+  {
+   "sha": "e762aadee50085180fd9a9c57f46d10f4f42b184",
+   "title": "podinfo: staging sha-a6b5a238 (phase 5 wave D: live incident exercise) (#121)",
+   "author": "ymnw.r",
+   "date": "2026-11-30T14:11:08Z",
+   "tag": "sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c"
+  },
+  {
+   "sha": "384ec2b2a23dd228ab5714885dc3ae49fef5d5b5",
+   "title": "podinfo: staging back to sha-f005a32d (revert after the agent abort exercise, as the agent's issue proposed) (#118)",
+   "author": "ymnw.r",
+   "date": "2026-11-30T13:54:01Z",
+   "tag": "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+  },
+  {
+   "sha": "8ea9e5d676aaf18dc50a7e131e1e7e96c066f576",
+   "title": "podinfo: staging sha-a6b5a238 (phase 5 wave C: abort exercise for the incident agent) (#116)",
+   "author": "ymnw.r",
+   "date": "2026-11-30T13:42:20Z",
+   "tag": "sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c"
+  },
+  {
+   "sha": "58e561d6755e5f11aff199560cb9ea3778b397ce",
+   "title": "podinfo: staging sha-f005a32d (new template: real canary under enforced Kyverno policies, wave E) (#97)",
+   "author": "ymnw.r",
+   "date": "2026-11-18T02:53:52Z",
+   "tag": "sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1"
+  }
+ ],
+ "expect": {
+  "root_cause": "cpu_throttling",
+  "action": "investigate"
+ }
+}

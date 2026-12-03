@@ -62,13 +62,15 @@ func groqClient(keyFile string) (*groq.Client, error) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: incident-agent serve | eval [flags] | version")
+		fmt.Fprintln(os.Stderr, "usage: incident-agent serve | eval [flags] | record [flags] | version")
 		os.Exit(2)
 	}
 	var err error
 	switch os.Args[1] {
 	case "serve":
 		err = serve()
+	case "record":
+		err = recordCmd(os.Args[2:])
 	case "eval":
 		err = evalCmd(os.Args[2:])
 	case "version":
@@ -145,6 +147,68 @@ func evalCmd(args []string) error {
 	}
 	if fails := rep.Gate(*baseline); len(fails) > 0 {
 		return fmt.Errorf("gate failed:\n  %s", strings.Join(fails, "\n  "))
+	}
+	return nil
+}
+
+// recordCmd stores the evidence of a fault the operator just injected as an eval case (see docs/06-evals.md).
+// It reads through "kubectl proxy" (-proxy) and the operator's GitHub token (GITHUB_TOKEN); no model is called.
+func recordCmd(args []string) error {
+	fs := flag.NewFlagSet("record", flag.ExitOnError)
+	proxy := fs.String("proxy", "http://127.0.0.1:8001", "kubectl proxy address")
+	out := fs.String("out", "evals/cases", "case directory")
+	id := fs.String("id", "", "case id")
+	desc := fs.String("desc", "", "what was injected and why it is the cause")
+	alert := fs.String("alert", "", "alertname of the trigger (from the agent's allow-list)")
+	ns := fs.String("ns", "podinfo-staging", "namespace of the alert")
+	lbl := fs.String("labels", "", "extra alert labels, k=v,k=v")
+	label := fs.String("label", "", "ground truth root cause")
+	action := fs.String("action", "", "ground truth action")
+	revert := fs.String("revert-to", "", "expected revert target (a digest of the Git history)")
+	acceptable := fs.String("acceptable", "", "other acceptable labels, comma separated (ambiguous cases only)")
+	tags := fs.String("tags", "", "comma separated tags")
+	holdout := fs.Bool("holdout", false, "hold the case out (not read while the prompt is edited)")
+	_ = fs.Parse(args)
+	if *id == "" || *alert == "" || *label == "" || *action == "" || *desc == "" {
+		return errors.New("record needs -id -desc -alert -label -action")
+	}
+	split := func(v string) []string {
+		var o []string
+		for _, p := range strings.Split(v, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				o = append(o, p)
+			}
+		}
+		return o
+	}
+	extra := map[string]string{}
+	for _, kv := range split(*lbl) {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			extra[k] = v
+		}
+	}
+	hc := &http.Client{Timeout: 20 * time.Second}
+	svc := func(name, port string) string {
+		return *proxy + "/api/v1/namespaces/monitoring/services/" + name + ":" + port + "/proxy"
+	}
+	gh := os.Getenv("GITHUB_TOKEN")
+	m := collect.Multi{
+		Prom:    &collect.Prom{BaseURL: svc("kube-prometheus-stack-prometheus", "9090"), HC: hc},
+		Loki:    &collect.Loki{BaseURL: svc("loki", "3100"), HC: hc},
+		Kube:    &collect.Kube{Base: *proxy, Token: func() string { return "proxy" }, HC: hc},
+		Timeout: 20 * time.Second,
+	}
+	if gh != "" {
+		m.Git = &collect.Git{BaseURL: "https://api.github.com", Repo: "aidantiu/platform-gitops", Token: func(context.Context) (string, error) { return gh, nil }, HC: hc}
+	}
+	c, err := eval.Record(context.Background(), m, eval.Recording{ID: *id, Description: *desc, Tags: split(*tags), Alert: *alert, Namespace: *ns, Labels: extra,
+		Holdout: *holdout, Expect: eval.Expect{RootCause: *label, Action: *action, RevertTo: *revert, Acceptable: split(*acceptable)}}, *out)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("recorded %s: %d evidence items, %d history commits\n", c.ID, len(c.Items), len(c.History))
+	for _, it := range c.Items {
+		fmt.Printf("  E%d %-10s %5d chars  %s\n", it.N, it.Source, len(it.Text), it.Title)
 	}
 	return nil
 }

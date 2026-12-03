@@ -1,0 +1,92 @@
+{
+ "id": "config-error-missing-key-02",
+ "description": "A values change points at a Secret key that does not exist",
+ "provenance": "authored",
+ "tags": [
+  "config",
+  "crashloop"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "authored",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-prod",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-03T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-prod",
+   "text": "rollout podinfo-prod: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-prod-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-ef95e66b@sha256:ef95e66b7a3999fa030e039e9f56bf85f843d1070e44d15e346aa2327447f30a\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-prod-7e8f9a1b23-c5d6e=0 podinfo-prod-7e8f9a1b23-r8t2w=0\np95 latency seconds by pod: no data\ncontainer restarts by pod: podinfo-prod-7e8f9a1b23-c5d6e=0 podinfo-prod-7e8f9a1b23-r8t2w=0\nmemory working set bytes by pod: podinfo-prod-7e8f9a1b23-c5d6e=21626880 podinfo-prod-7e8f9a1b23-r8t2w=21725184\nmemory limit bytes by pod: podinfo-prod-7e8f9a1b23-c5d6e=67108864 podinfo-prod-7e8f9a1b23-r8t2w=67108864\ncpu throttled ratio by pod: podinfo-prod-7e8f9a1b23-c5d6e=0.30 podinfo-prod-7e8f9a1b23-r8t2w=0.29\ntargets up by pod: podinfo-prod-7e8f9a1b23-c5d6e=1 podinfo-prod-7e8f9a1b23-r8t2w=1\nnode memory used ratio: all=0.74\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "c875ac3e 2026-12-02T09:10:00Z ymnw.r: \"podinfo: prod set PODINFO_PORT to 98x8 and drop the readiness path\" -> sha-ef95e66b@sha256:ef95e66b7a3999fa030e039e9f56bf85f843d1070e44d15e346aa2327447f30a\nb55462fd 2026-12-01T09:11:00Z ymnw.r: \"podinfo: prod sha-5d6d0939\" -> sha-5d6d0939@sha256:5d6d09392cf6ffb098ca6dad8af2f137c3e486c99682dadbd4e3b826be10e32e\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-prod",
+   "text": "2026-12-03T08:21:10Z Failed Pod/podinfo-prod-7e8f9a1b23-c5d6e: Error: couldn't find key token in Secret podinfo-prod/podinfo-token\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-prod",
+   "text": "2026-12-03T08:21:02Z level=fatal msg=\"cannot read secret\" err=\"open /etc/podinfo/token: no such file or directory\"\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-prod",
+   "text": "pod podinfo-prod-7e8f9a1b23-c5d6e: phase Running\n  container podinfo ready=false restarts=6 waiting=CrashLoopBackOff (back-off 2m40s restarting failed container) last-terminated=Error exitCode=1\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "c875ac3ede5e7f8ac3d31fb0f09e632af825342f",
+   "title": "podinfo: prod set PODINFO_PORT to 98x8 and drop the readiness path",
+   "author": "ymnw.r",
+   "date": "2026-12-02T09:10:00Z",
+   "tag": "sha-ef95e66b@sha256:ef95e66b7a3999fa030e039e9f56bf85f843d1070e44d15e346aa2327447f30a"
+  },
+  {
+   "sha": "b55462fd47b9b76ddf6279d542b23f205f9dda49",
+   "title": "podinfo: prod sha-5d6d0939",
+   "author": "ymnw.r",
+   "date": "2026-12-01T09:11:00Z",
+   "tag": "sha-5d6d0939@sha256:5d6d09392cf6ffb098ca6dad8af2f137c3e486c99682dadbd4e3b826be10e32e"
+  }
+ ],
+ "expect": {
+  "root_cause": "config_error",
+  "action": "investigate"
+ }
+}

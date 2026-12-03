@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-probe
+  namespace: podinfo-staging
+  labels: {app.kubernetes.io/name: fault-probe, evals.ymnwri/fault: "probe"}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: fault-probe}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: fault-probe, evals.ymnwri/fault: "probe"}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: busybox:1.36.1
+          command: [sh, -c, 'echo serving on nothing; sleep 3600']
+          readinessProbe: {httpGet: {path: /readyz, port: 8080}, periodSeconds: 5, failureThreshold: 1}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, readOnlyRootFilesystem: true}
+          resources: {requests: {cpu: 10m, memory: 8Mi}, limits: {cpu: 50m, memory: 16Mi}}

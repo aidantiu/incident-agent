@@ -92,5 +92,6 @@
    }
   ],
   "action": "revert_digest"
- }
+ },
+ "holdout": true
 }

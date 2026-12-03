@@ -21,10 +21,11 @@ const (
 	ItemLogs    = 5
 	ItemGit     = 6
 	ItemDenials = 7
+	ItemPods    = 8
 )
 
 // priority is the order in which items are kept when the token budget is short.
-var priority = []int{ItemAlert, ItemRollout, ItemMetrics, ItemGit, ItemEvents, ItemDenials, ItemLogs}
+var priority = []int{ItemAlert, ItemRollout, ItemPods, ItemMetrics, ItemGit, ItemEvents, ItemDenials, ItemLogs}
 
 type Alert struct {
 	Name        string            `json:"name"`
