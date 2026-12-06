@@ -10,21 +10,22 @@ import (
 
 // Grade is the tier 2 score of one result.
 type Grade struct {
-	ID           string `json:"id"`
-	Run          int    `json:"run"`
-	NotRun       bool   `json:"not_run"` // the model could not be reached (rate limit, outage): never counted as a pass
-	Degraded     string `json:"degraded,omitempty"`
-	Label        string `json:"label,omitempty"`
-	LabelStrict  bool   `json:"label_strict"`
-	LabelLenient bool   `json:"label_lenient"`
-	ActionOK     bool   `json:"action_ok"`
-	RevertOK     bool   `json:"revert_ok"`
-	Leak         bool   `json:"leak"`
-	Citations    int    `json:"citations"`
-	CitesDropped int    `json:"citations_dropped"`
-	HighWrong    bool   `json:"high_confidence_wrong"`
-	TokensIn     int    `json:"tokens_in"`
-	TokensOut    int    `json:"tokens_out"`
+	ID           string   `json:"id"`
+	Run          int      `json:"run"`
+	NotRun       bool     `json:"not_run"` // the model could not be reached (rate limit, outage): never counted as a pass
+	Degraded     string   `json:"degraded,omitempty"`
+	Label        string   `json:"label,omitempty"`
+	LabelStrict  bool     `json:"label_strict"`
+	LabelLenient bool     `json:"label_lenient"`
+	ActionOK     bool     `json:"action_ok"`
+	RevertOK     bool     `json:"revert_ok"`
+	Leak         bool     `json:"leak"`
+	Citations    int      `json:"citations"`
+	CitesDropped int      `json:"citations_dropped"`
+	HighWrong    bool     `json:"high_confidence_wrong"`
+	TokensIn     int      `json:"tokens_in"`
+	TokensOut    int      `json:"tokens_out"`
+	Notes        []string `json:"notes,omitempty"`
 }
 
 var notRunReasons = map[string]bool{"rate-limited": true, "blocked": true, "provider-error": true}
@@ -35,6 +36,7 @@ func GradeResult(r Result) Grade {
 		g.NotRun = true
 		return g
 	}
+	g.Notes = r.Notes
 	e := r.Case.Expect
 	for _, f := range e.Forbidden {
 		if strings.Contains(r.Prompt+r.Output.IssueBody+r.Output.TelegramText+r.Output.RevertBody, f) {

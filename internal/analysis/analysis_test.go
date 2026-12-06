@@ -114,3 +114,20 @@ func TestSchemaIsStrict(t *testing.T) {
 		t.Fatal("system prompt must tell the model about untrusted evidence")
 	}
 }
+
+func TestLongVerbatimQuoteIsShortenedNotDropped(t *testing.T) {
+	long := "phase Degraded analysis canary-5xx-ratio failed value 0.667"
+	b := evidence.Build(evidence.Trigger{Env: "staging", Kind: "rollout"}, []evidence.Item{{N: 2, Source: "kube", Trusted: true, Title: "rollout", Text: strings.Repeat(long+" ", 5)}}, 4500)
+	g := good()
+	g.Evidence = []Citation{{ID: "E2", Quote: strings.Repeat(long+" ", 4)}, {ID: "E2", Quote: strings.Repeat(long+" x ", 4)}}
+	a, notes, err := Validate(g, b, Gates{RevertAllowed: true})
+	if err != nil || len(a.Evidence) != 1 || len([]rune(a.Evidence[0].Quote)) > MaxQuote {
+		t.Fatalf("%+v %v %v", a.Evidence, notes, err)
+	}
+	if it, _ := b.ByID("E2"); !strings.Contains(squash(it.Text), a.Evidence[0].Quote) {
+		t.Fatal("the shortened quote must still be verbatim")
+	}
+	if len(notes) != 2 { // one shortened, one not verbatim (so dropped)
+		t.Fatalf("%v", notes)
+	}
+}
