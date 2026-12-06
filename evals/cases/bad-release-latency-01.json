@@ -14,13 +14,13 @@
    {
     "status": "firing",
     "labels": {
-     "alertname": "PodinfoRolloutAborted",
+     "alertname": "PodinfoErrorBudgetBurn",
      "severity": "warning",
-     "namespace": "podinfo-staging",
-     "rollout": "podinfo-staging"
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "latency"
     },
     "annotations": {
-     "summary": "Rollout aborted"
+     "summary": "Error budget burning"
     },
     "startsAt": "2026-12-03T09:00:00Z"
    }
@@ -32,7 +32,7 @@
    "source": "kubernetes",
    "trusted": true,
    "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
-   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-staging-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-f8a1c29e@sha256:f8a1c29e6925067bfd401e41b335f3e32cd2fa9d11ea49149f6acb815bb57106\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-9c150a24@sha256:9c150a24009087fd27eaa8f80e1c1768ea0b9b76e25bf23c442ed6eec2ce98c1\nanalysisrun podinfo-staging-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\n"
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-f8a1c29e@sha256:f8a1c29e6925067bfd401e41b335f3e32cd2fa9d11ea49149f6acb815bb57106\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-9c150a24@sha256:9c150a24009087fd27eaa8f80e1c1768ea0b9b76e25bf23c442ed6eec2ce98c1\nanalysisrun podinfo-staging-6c8d9e7f12-7-1: phase Successful\n"
   },
   {
    "n": 4,

@@ -107,6 +107,9 @@ func evalCmd(args []string) error {
 	r := eval.Runner{Runs: *runs, Budget: 4500, MaxTokens: *maxTokens, Pace: *pace,
 		Progress: func(id string, run int, g eval.Grade) {
 			fmt.Fprintf(os.Stderr, "%s run %d: label=%q strict=%v not_run=%v degraded=%q tokens=%d/%d\n", id, run, g.Label, g.LabelStrict, g.NotRun, g.Degraded, g.TokensIn, g.TokensOut)
+			for _, n := range g.Notes {
+				fmt.Fprintf(os.Stderr, "    note: %s\n", n)
+			}
 		}}
 	model := "canned"
 	switch *mode {

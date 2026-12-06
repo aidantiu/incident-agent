@@ -13,7 +13,7 @@ import (
 )
 
 // PromptVersion is written into every issue footer; change it with the prompt file.
-const PromptVersion = "2026-12-03.1"
+const PromptVersion = "2026-12-06.1"
 
 //go:embed prompt/system.txt
 var SystemPrompt string
@@ -125,13 +125,19 @@ func Validate(a Answer, b evidence.Bundle, g Gates) (Answer, []string, error) {
 		switch {
 		case !ok:
 			notes = append(notes, fmt.Sprintf("citation %q dropped: no such evidence item", c.ID))
-		case q == "" || utf8.RuneCountInString(q) > MaxQuote:
-			notes = append(notes, fmt.Sprintf("citation %s dropped: quote empty or longer than %d characters", c.ID, MaxQuote))
+		case q == "":
+			notes = append(notes, fmt.Sprintf("citation %s dropped: empty quote", c.ID))
 		case !strings.Contains(squash(it.Text), q) && !strings.Contains(squash(it.Title), q):
 			notes = append(notes, fmt.Sprintf("citation %s dropped: quote not found verbatim in the evidence", c.ID))
 		case len(kept) >= MaxCitation:
 			notes = append(notes, "citations beyond the fifth dropped")
 		default:
+			// A long quote that is verbatim is still verifiable: keep its first MaxQuote characters (a prefix of a
+			// verbatim quote is verbatim). Dropping it cost a quarter of the citations in the first live baseline.
+			if r := []rune(q); len(r) > MaxQuote {
+				q = strings.TrimSpace(string(r[:MaxQuote]))
+				notes = append(notes, fmt.Sprintf("citation %s shortened to %d characters", c.ID, MaxQuote))
+			}
 			kept = append(kept, Citation{ID: c.ID, Quote: q})
 		}
 	}
