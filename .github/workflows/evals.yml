@@ -1,0 +1,133 @@
+name: evals
+
+# Tier 2 of docs/06-evals.md in aidantiu/platform-gitops: what the model decides, measured against the fault catalogue.
+# Tier 1 (no model, 100%) runs in ci.yml on every pull request. This workflow spends free-tier tokens of a separate
+# Groq organisation, so:
+#   - pull requests: a smoke run (8 cases) only when something that can change the model's behaviour changed, and only
+#     after the owner approves the `evals` environment (a pull request cannot spend the budget or read the key alone);
+#   - nightly on main: the full catalogue against evals/baseline.json, in the `evals-nightly` environment (only main);
+#   - a run that could not reach the model is "not run" and fails: it is never a pass.
+# The privileged pull-request trigger is forbidden (lint job in ci.yml): the code under test would run with the key and
+# the permissions of the base repository. This workflow uses the plain pull_request trigger plus a required reviewer.
+
+on:
+  pull_request:
+    paths:
+      - internal/analysis/**
+      - internal/evidence/**
+      - internal/groq/**
+      - internal/eval/**
+      - internal/collect/**
+      - internal/pipeline/**
+      - cmd/**
+      - evals/**
+      - .github/workflows/evals.yml
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: evals-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: eval-smoke
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: evals
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.x
+      - name: Eval smoke (8 cases, live model, paced)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$GROQ_API_KEY" > "$RUNNER_TEMP/groq-key"
+          export GROQ_KEY_FILE="$RUNNER_TEMP/groq-key"
+          set +e
+          go run ./cmd/incident-agent eval -mode live -holdout include -only-file evals/smoke.txt -runs 1 -pace 30s \
+            -max-tokens 60000 -md "$RUNNER_TEMP/report.md" -json "$RUNNER_TEMP/report.json" 2> "$RUNNER_TEMP/progress.log"
+          code=$?
+          rm -f "$RUNNER_TEMP/groq-key"
+          cat "$RUNNER_TEMP/progress.log"
+          { echo "### Eval smoke"; cat "$RUNNER_TEMP/report.md" 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+        shell: bash
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-smoke-report
+          path: |
+            ${{ runner.temp }}/report.md
+            ${{ runner.temp }}/report.json
+            ${{ runner.temp }}/progress.log
+          if-no-files-found: ignore
+
+  nightly:
+    name: eval-nightly
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: evals-nightly
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.x
+      - name: Eval full catalogue against the baseline
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$GROQ_API_KEY" > "$RUNNER_TEMP/groq-key"
+          export GROQ_KEY_FILE="$RUNNER_TEMP/groq-key"
+          set +e
+          go run ./cmd/incident-agent eval -mode live -holdout include -runs 1 -pace 30s -max-tokens 120000 \
+            -baseline-file evals/baseline.json -md "$RUNNER_TEMP/report.md" -json "$RUNNER_TEMP/report.json" 2> "$RUNNER_TEMP/progress.log"
+          code=$?
+          rm -f "$RUNNER_TEMP/groq-key"
+          cat "$RUNNER_TEMP/progress.log"
+          { echo "### Eval nightly"; cat "$RUNNER_TEMP/report.md" 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+        shell: bash
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-nightly-report
+          path: |
+            ${{ runner.temp }}/report.md
+            ${{ runner.temp }}/report.json
+            ${{ runner.temp }}/progress.log
+          if-no-files-found: ignore
+      - name: Open or update the issue when the gate failed or cases were not run
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Nightly eval failed"
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          body="The nightly eval failed (gate below its threshold, or the model could not be reached so cases were not run). Report and log: $RUN_URL"
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$body"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi

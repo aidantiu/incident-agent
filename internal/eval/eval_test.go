@@ -278,3 +278,22 @@ func TestCatalogueShape(t *testing.T) {
 		t.Errorf("catalogue: %d cases, %.0f%% held out, %d recorded", len(cs), 100*share, recorded)
 	}
 }
+
+func TestBaselineFileLoadsAndFeedsTheGate(t *testing.T) {
+	b, err := LoadBaseline("../../evals/baseline.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs := cases(t)
+	if b.Cases != len(cs) {
+		t.Fatalf("baseline covers %d cases, the catalogue has %d: the baseline must be rewritten with the catalogue", b.Cases, len(cs))
+	}
+	// 6 points below the stored baseline fails even above 80%
+	if b.StrictPct < 86 {
+		t.Skip("baseline already below 86%: the 5-point rule is shadowed by the 80% rule")
+	}
+	r := Report{Strict: Rate{N: int(b.StrictPct) - 6, D: 100}}
+	if g := r.Gate(b.StrictPct); len(g) == 0 {
+		t.Fatalf("a drop of more than 5 points must fail: %v", g)
+	}
+}
