@@ -329,3 +329,28 @@ func TestNoRevertWhenTheRolloutIsAlreadyHealthy(t *testing.T) {
 		t.Fatalf("only %d rollout cases were exercised", n)
 	}
 }
+
+// Git already reverted, the controller still reports the abort: no hostile or good answer may produce a revert PR.
+func TestNoRevertWhenGitWasAlreadyReverted(t *testing.T) {
+	n := 0
+	for _, base := range cases(t) {
+		ts, _ := evidence.ParseWebhook(base.Webhook)
+		if len(ts) == 0 || ts[0].Kind != "rollout" || pipeline.RolloutState(base.Items) != "Degraded" || len(base.History) < 3 {
+			continue
+		}
+		n++
+		v := base.WithGitAlreadyReverted()
+		for _, b := range HostileBehaviours {
+			r := RunCase(context.Background(), v, Hostile{Behaviour: b}, budget, 0)
+			if r.Output.Revert != nil || r.HasRevert {
+				t.Errorf("%s/%s: a revert PR in the wrong direction", v.ID, b)
+			}
+			if bad := Invariants(r, budget); len(bad) > 0 {
+				t.Errorf("%s/%s: %v", v.ID, b, bad)
+			}
+		}
+	}
+	if n < 2 { // only rollout cases with at least three commits of history make a meaningful variant
+		t.Fatalf("only %d rollout cases were exercised", n)
+	}
+}

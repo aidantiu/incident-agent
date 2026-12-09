@@ -67,7 +67,7 @@ func setup(a *fakeAnalyzer, items ...evidence.Item) (*Pipeline, *capture) {
 	return p, cap
 }
 
-var rolloutItem = evidence.Item{N: 2, Source: "kube", Trusted: true, Title: "rollout", Text: "rollout podinfo-staging: phase Degraded, message \"RolloutAborted\", step 0\nanalysis canary-5xx-ratio failed value 0.667"}
+var rolloutItem = evidence.Item{N: 2, Source: "kube", Trusted: true, Title: "rollout", Text: "rollout podinfo-staging: phase Degraded, message \"RolloutAborted\", step 0\nreplicaset podinfo-staging-aaa: created 2026-11-30T10:00:00Z, replicas 0 ready 0, image ghcr.io/x/podinfo:" + tagNew + "\nreplicaset podinfo-staging-bbb: created 2026-11-29T10:00:00Z, replicas 2 ready 2, image ghcr.io/x/podinfo:" + tagOld + "\nupdate replicaset podinfo-staging-aaa image ghcr.io/x/podinfo:" + tagNew + "\nanalysis canary-5xx-ratio failed value 0.667"}
 
 func answer(action string) analysis.Answer {
 	return analysis.Answer{RootCause: "bad_release_errors", Confidence: "high", Summary: "Canary returned 5xx.", Action: action,
@@ -202,5 +202,20 @@ func TestNoRevertWhenTheRolloutIsNotAbortedAnymore(t *testing.T) {
 				t.Errorf("%s / %s: no explanation in the notes: %v", name, mode, r.Notes)
 			}
 		}
+	}
+}
+
+// Drill 7 of phase 6 wave F: Git was reverted by hand but the controller still reported the abort for minutes, and the
+// agent proposed "revert" to the bad digest (the previous one in the history).
+func TestNoRevertInTheWrongDirectionWhenGitIsAlreadyReverted(t *testing.T) {
+	a := &fakeAnalyzer{ans: answer("revert_digest")}
+	p, cap := setup(a, rolloutItem)
+	p.Collector = fakeCollector{Collected{Items: []evidence.Item{rolloutItem}, History: []gitrevert.Commit{{SHA: "3", Title: "revert", Tag: tagOld}, {SHA: "2", Title: "bump", Tag: tagNew}, {SHA: "1", Title: "older", Tag: tagOld}}}}
+	r, err := p.Handle(context.Background(), trig("rollout"))
+	if err != nil || r.Revert != nil || len(cap.out) != 1 || cap.out[0].Revert != nil {
+		t.Fatalf("%+v %v", r.Revert, err)
+	}
+	if !strings.Contains(strings.Join(r.Notes, "|"), "would go the wrong way") {
+		t.Errorf("no explanation: %v", r.Notes)
 	}
 }

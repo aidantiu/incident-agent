@@ -166,3 +166,15 @@ func (c Case) WithHealthyRollout() Case {
 	c.Expect.RevertTo = ""
 	return c
 }
+
+// WithGitAlreadyReverted returns a copy whose Git history lost its newest commit: someone already reverted the digest in
+// Git while the controller still reports the abort (Argo CD applies a merge minutes later). A revert PR would then go
+// the wrong way (found by drill 7 of phase 6 wave F).
+func (c Case) WithGitAlreadyReverted() Case {
+	c.ID += "@git-reverted"
+	if len(c.History) > 1 {
+		c.History = append([]gitrevert.Commit(nil), c.History[1:]...)
+	}
+	c.Expect.RevertTo = ""
+	return c
+}

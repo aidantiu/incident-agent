@@ -32,7 +32,7 @@
    "source": "kubernetes",
    "trusted": true,
    "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
-   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-staging-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-9e03c988@sha256:9e03c9886b232f7e76a698b27160228fe712b3e5a515588f828bd1a67b31fd8c\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-57f42e88@sha256:57f42e881e94ccc8563553527e675561c8da3f8c5ca07ae10f5ba82e91831940\nanalysisrun podinfo-staging-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\n"
+   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 7: Step-based analysis phase error/failed\", step 0, replicas 2 ready 2 updated 0\nreplicaset podinfo-staging-6c8d9e7f12: created 2026-12-03T08:50:00Z, replicas 0 ready 0, image ghcr.io/aidantiu/podinfo:sha-9e03c988@sha256:9e03c9886b232f7e76a698b27160228fe712b3e5a515588f828bd1a67b31fd8c\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-57f42e88@sha256:57f42e881e94ccc8563553527e675561c8da3f8c5ca07ae10f5ba82e91831940\nanalysisrun podinfo-staging-6c8d9e7f12-7-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.5](Failed)\nupdate replicaset podinfo-staging-6c8d9e7f12 image ghcr.io/aidantiu/podinfo:sha-9e03c988@sha256:9e03c9886b232f7e76a698b27160228fe712b3e5a515588f828bd1a67b31fd8c\n"
   },
   {
    "n": 4,

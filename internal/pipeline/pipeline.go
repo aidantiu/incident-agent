@@ -109,6 +109,12 @@ func (p *Pipeline) Handle(ctx context.Context, t evidence.Trigger) (Result, erro
 			r.Notes = append(r.Notes, "no revert: the alert says the rollout was aborted but the cluster reports "+stateOrUnknown(st)+" now (already handled, or the alert is stale)")
 			r.Revert = nil
 			revertKind = false
+		} else if why := RevertDirectionProblem(col.Items, r.Revert); why != "" {
+			// Git may already be reverted while the controller still reports the abort (Argo CD takes minutes to apply
+			// a merge): then Git's "running" digest is the good one and the "previous" digest is the bad one.
+			r.Notes = append(r.Notes, "no revert: "+why)
+			r.Revert = nil
+			revertKind = false
 		}
 	}
 	r.Prompt = r.Bundle.Prompt()
@@ -249,4 +255,26 @@ func stateOrUnknown(s string) string {
 		return "no rollout status"
 	}
 	return s
+}
+
+var rsImageRe = regexp.MustCompile(`(?m)^update replicaset \S+ image \S+?:(sha-[0-9a-f]{8}@sha256:[0-9a-f]{64})`)
+
+// RevertDirectionProblem checks that the digest Git says is running (the one a revert would undo) is the digest of the
+// ReplicaSet of the current update, the one the aborted rollout was trying to deliver (the line "update replicaset"). It returns the reason when it is not or cannot
+// be checked, "" when the revert goes the right way.
+func RevertDirectionProblem(items []evidence.Item, t *gitrevert.Target) string {
+	for _, it := range items {
+		if it.N != evidence.ItemRollout {
+			continue
+		}
+		m := rsImageRe.FindStringSubmatch(it.Text)
+		if m == nil {
+			return "the Rollout evidence does not name the ReplicaSet of the current update, so the direction of the revert cannot be checked"
+		}
+		if m[1] != t.From {
+			return "the aborted update runs " + m[1][:12] + " but Git's running digest is " + t.From[:12] + ": Git was already changed, a revert would go the wrong way"
+		}
+		return ""
+	}
+	return "no Rollout evidence, so the direction of the revert cannot be checked"
 }
