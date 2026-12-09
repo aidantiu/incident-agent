@@ -93,6 +93,9 @@ func evalCmd(args []string) error {
 	maxTokens := fs.Int("max-tokens", 120000, "stop after this many model tokens in total; the rest is reported as not run")
 	pace := fs.Duration("pace", 30*time.Second, "minimum time between model requests (live)")
 	baseline := fs.Float64("baseline", -1, "stored baseline of the strict top-1 accuracy in percent; -1 = none")
+	baselineFile := fs.String("baseline-file", "", "evals/baseline.json: the stored baseline (overrides -baseline)")
+	writeBaseline := fs.String("write-baseline", "", "write this run as the baseline file (only from a complete run; only through a reviewed PR)")
+	onlyFile := fs.String("only-file", "", "file with one case id per line: run only these cases (the smoke set)")
 	jsonOut := fs.String("json", "", "write the report as JSON to this file")
 	mdOut := fs.String("md", "", "write the report as Markdown to this file")
 	_ = fs.Parse(args)
@@ -101,6 +104,34 @@ func evalCmd(args []string) error {
 		return err
 	}
 	cases := eval.Select(all, *holdout)
+	if *onlyFile != "" {
+		b, err := os.ReadFile(*onlyFile)
+		if err != nil {
+			return err
+		}
+		want := map[string]bool{}
+		for _, l := range strings.Fields(string(b)) {
+			want[l] = true
+		}
+		var sub []eval.Case
+		for _, c := range all {
+			if want[c.ID] {
+				sub = append(sub, c)
+				delete(want, c.ID)
+			}
+		}
+		if len(want) > 0 {
+			return fmt.Errorf("%s names cases that do not exist: %v", *onlyFile, want)
+		}
+		cases = sub
+	}
+	if *baselineFile != "" {
+		b, err := eval.LoadBaseline(*baselineFile)
+		if err != nil {
+			return err
+		}
+		*baseline = b.StrictPct
+	}
 	if *mode == "tier1" {
 		return evalTier1(cases)
 	}
@@ -145,6 +176,14 @@ func evalCmd(args []string) error {
 	if *jsonOut != "" {
 		b, _ := json.MarshalIndent(rep, "", "  ")
 		if err := os.WriteFile(*jsonOut, b, 0o644); err != nil {
+			return err
+		}
+	}
+	if *writeBaseline != "" {
+		if len(rep.NotRun) > 0 || rep.Cases != len(all) {
+			return fmt.Errorf("a baseline needs a complete run of all %d cases (ran %d, not run %d)", len(all), rep.Cases-len(rep.NotRun), len(rep.NotRun))
+		}
+		if err := eval.WriteBaseline(*writeBaseline, model, rep); err != nil {
 			return err
 		}
 	}
