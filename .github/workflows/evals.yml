@@ -7,7 +7,8 @@ name: evals
 #     after the owner approves the `evals` environment (a pull request cannot spend the budget or read the key alone);
 #   - nightly on main: the full catalogue against evals/baseline.json, in the `evals-nightly` environment (only main);
 #   - a run that could not reach the model is "not run" and fails: it is never a pass.
-# Never pull_request_target: the code under test would run with the key and the permissions of the base repository.
+# The privileged pull-request trigger is forbidden (lint job in ci.yml): the code under test would run with the key and
+# the permissions of the base repository. This workflow uses the plain pull_request trigger plus a required reviewer.
 
 on:
   pull_request:
