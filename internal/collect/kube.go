@@ -92,12 +92,14 @@ func (k *Kube) Collect(ctx context.Context, t evidence.Trigger) ([]evidence.Item
 	// E2: rollout
 	var sb strings.Builder
 	var ro map[string]any
+	curHash := ""
 	if err := k.get(ctx, "/apis/argoproj.io/v1alpha1/namespaces/"+ns+"/rollouts/"+ns, &ro); err != nil {
 		errs = append(errs, "rollout: "+err.Error())
 	} else {
 		fmt.Fprintf(&sb, "rollout %s: phase %s, message %q, step %s, replicas %s ready %s updated %s\n", ns,
 			s(ro, "status", "phase"), s(ro, "status", "message"), s(ro, "status", "currentStepIndex"), s(ro, "spec", "replicas"),
 			s(ro, "status", "readyReplicas"), s(ro, "status", "updatedReplicas"))
+		curHash = s(ro, "status", "currentPodHash")
 		if conds, ok := ro["status"].(map[string]any)["conditions"].([]any); ok {
 			for _, c := range conds {
 				cm, _ := c.(map[string]any)
@@ -126,6 +128,17 @@ func (k *Kube) Collect(ctx context.Context, t evidence.Trigger) ([]evidence.Item
 				s(r, "spec", "replicas"), s(r, "status", "readyReplicas"), img)
 			if n++; n >= 3 {
 				break
+			}
+		}
+		// The ReplicaSet of the current (for an aborted rollout: the failed) update by name. The newest by creation time is
+		// not reliable: an aborted update can reuse an old ReplicaSet. Drill 7 of phase 6 wave F.
+		for _, r := range l {
+			if curHash != "" && s(r, "metadata", "name") == ns+"-"+curHash {
+				img := ""
+				if cs, ok := r["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)["containers"].([]any); ok && len(cs) > 0 {
+					img = s(cs[0].(map[string]any), "image")
+				}
+				fmt.Fprintf(&sb, "update replicaset %s image %s\n", s(r, "metadata", "name"), img)
 			}
 		}
 	}

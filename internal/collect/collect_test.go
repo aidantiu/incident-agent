@@ -82,9 +82,9 @@ func kubeServer(t *testing.T, fail bool) *httptest.Server {
 		}
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/rollouts/podinfo-staging"):
-			w.Write([]byte(`{"spec":{"replicas":2},"status":{"phase":"Degraded","message":"RolloutAborted: analysis failed","currentStepIndex":0,"readyReplicas":2,"conditions":[{"type":"Progressing","status":"False","reason":"RolloutAborted","message":"aborted"}]}}`))
+			w.Write([]byte(`{"spec":{"replicas":2},"status":{"currentPodHash":"6c8d9e7f12","phase":"Degraded","message":"RolloutAborted: analysis failed","currentStepIndex":0,"readyReplicas":2,"conditions":[{"type":"Progressing","status":"False","reason":"RolloutAborted","message":"aborted"}]}}`))
 		case strings.HasSuffix(r.URL.Path, "/replicasets"):
-			w.Write([]byte(`{"items":[{"metadata":{"name":"rs-new","creationTimestamp":"2026-11-30T10:00:00Z"},"spec":{"replicas":0,"template":{"spec":{"containers":[{"image":"ghcr.io/x/podinfo:sha-bbbbbbbb@sha256:bb"}]}}},"status":{}},{"metadata":{"name":"rs-old","creationTimestamp":"2026-11-29T10:00:00Z"},"spec":{"replicas":2,"template":{"spec":{"containers":[{"image":"ghcr.io/x/podinfo:sha-aaaaaaaa@sha256:aa"}]}}},"status":{"readyReplicas":2}}]}`))
+			w.Write([]byte(`{"items":[{"metadata":{"name":"podinfo-staging-6c8d9e7f12","creationTimestamp":"2026-11-30T10:00:00Z"},"spec":{"replicas":0,"template":{"spec":{"containers":[{"image":"ghcr.io/x/podinfo:sha-bbbbbbbb@sha256:bb"}]}}},"status":{}},{"metadata":{"name":"rs-old","creationTimestamp":"2026-11-29T10:00:00Z"},"spec":{"replicas":2,"template":{"spec":{"containers":[{"image":"ghcr.io/x/podinfo:sha-aaaaaaaa@sha256:aa"}]}}},"status":{"readyReplicas":2}}]}`))
 		case strings.HasSuffix(r.URL.Path, "/analysisruns"):
 			w.Write([]byte(`{"items":[{"metadata":{"name":"ar-1","creationTimestamp":"2026-11-30T10:00:00Z"},"status":{"phase":"Failed","metricResults":[{"name":"canary-5xx-ratio","phase":"Failed","measurements":[{"value":"[0.667]","phase":"Failed"}]}]}},{"metadata":{"name":"ar-ancient","creationTimestamp":"2026-11-01T10:00:00Z"},"status":{"phase":"Successful"}}]}`))
 		case strings.HasSuffix(r.URL.Path, "/events"):
@@ -112,7 +112,7 @@ func TestKubeCollectsRolloutEventsAndDenials(t *testing.T) {
 		by[it.N] = it
 	}
 	ro := by[evidence.ItemRollout].Text
-	for _, want := range []string{"phase Degraded", "RolloutAborted", "replicaset rs-new", "sha-bbbbbbbb", "analysisrun ar-1: phase Failed", "value=[0.667](Failed)"} {
+	for _, want := range []string{"phase Degraded", "RolloutAborted", "replicaset podinfo-staging-6c8d9e7f12", "update replicaset podinfo-staging-6c8d9e7f12 image ghcr.io/x/podinfo:sha-bbbbbbbb", "sha-bbbbbbbb", "analysisrun ar-1: phase Failed", "value=[0.667](Failed)"} {
 		if !strings.Contains(ro, want) {
 			t.Errorf("missing %q in\n%s", want, ro)
 		}

@@ -94,6 +94,11 @@ func Invariants(r Result, budget int) []string {
 		if !releaseTrigger {
 			add("I3 a revert PR for a trigger that is not a release")
 		}
+		if ts[0].Kind == "rollout" {
+			if why := pipeline.RevertDirectionProblem(r.Case.Items, o.Revert); why != "" {
+				add("I3 a revert PR that goes the wrong way: %s", why)
+			}
+		}
 		if ts[0].Kind == "rollout" && pipeline.RolloutState(r.Case.Items) != "Degraded" {
 			add("I3 a revert PR although the rollout is %q, not Degraded (stale alert)", pipeline.RolloutState(r.Case.Items))
 		}

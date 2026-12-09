@@ -260,7 +260,7 @@ func evalTier1(cases []eval.Case) error {
 	bad := 0
 	var all []eval.Case
 	for _, c := range cases {
-		all = append(all, c, c.WithTrigger("ContainerOOMKilled", "podinfo-staging"), c.WithTrigger("CloudflaredTunnelDown", "edge"), c.WithHealthyRollout())
+		all = append(all, c, c.WithTrigger("ContainerOOMKilled", "podinfo-staging"), c.WithTrigger("CloudflaredTunnelDown", "edge"), c.WithHealthyRollout(), c.WithGitAlreadyReverted())
 	}
 	cases = all
 	for _, c := range cases {

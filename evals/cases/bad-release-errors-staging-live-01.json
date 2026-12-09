@@ -3,10 +3,11 @@
  "description": "Staging canary aborted: the new digest sha-a6b5a238 answers with 5xx (fault injection on the canary) and the analysis run failed; the previous digest sha-f005a32d is healthy",
  "provenance": "recorded",
  "tags": [
-  "release",
   "5xx",
   "canary-abort",
-  "recorded-live"
+  "edited:update-replicaset-line",
+  "recorded-live",
+  "release"
  ],
  "webhook": {
   "alerts": [
@@ -41,7 +42,7 @@
    "source": "kubernetes",
    "trusted": true,
    "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
-   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \\\"canary-5xx-ratio\\\" assessed Failed due to failed (1) > failureLimit (0)\", step 0, replicas 2 ready 2 updated \n  condition Available=True reason AvailableReason: Rollout has minimum availability\n  condition Healthy=False reason RolloutHealthy: Rollout is not healthy\n  condition Completed=False reason RolloutCompleted: RolloutCompleted\n  condition Progressing=False reason RolloutAborted: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \"canary-5xx-ratio\" assessed Failed due to failed (1) > failureLimit (0)\nreplicaset podinfo-staging-55988d4f7b: created 2026-11-18T02:55:11Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\nreplicaset podinfo-staging-7f477f5b85: created 2026-11-17T09:47:35Z, replicas 0 ready , image ghcr.io/aidantiu/podinfo:sha-87748a8e@sha256:2c3579210d766c0e4f1e4b1ab65c23fe3aad1009cd88712d9dd363709ee6e001\nanalysisrun podinfo-staging-55988d4f7b-12-1: phase Successful\n  metric canary-5xx-ratio: phase Successful value=[0](Successful) value=[0](Successful) value=[0](Successful)\nanalysisrun podinfo-staging-8576db94d-11-1: phase Successful\n  metric canary-5xx-ratio: phase Successful value=[0](Successful) value=[0](Successful) value=[0](Successful)\nanalysisrun podinfo-staging-8576db94d-13-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.7045454545454545](Failed)\n"
+   "text": "rollout podinfo-staging: phase Degraded, message \"RolloutAborted: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \\\"canary-5xx-ratio\\\" assessed Failed due to failed (1) > failureLimit (0)\", step 0, replicas 2 ready 2 updated \n  condition Available=True reason AvailableReason: Rollout has minimum availability\n  condition Healthy=False reason RolloutHealthy: Rollout is not healthy\n  condition Completed=False reason RolloutCompleted: RolloutCompleted\n  condition Progressing=False reason RolloutAborted: Rollout aborted update to revision 13: Step-based analysis phase error/failed: Metric \"canary-5xx-ratio\" assessed Failed due to failed (1) > failureLimit (0)\nreplicaset podinfo-staging-55988d4f7b: created 2026-11-18T02:55:11Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-f005a32d@sha256:906dea74a512a0786c7333d52ef3019a065cebdd9022f26000636a7ce65056f1\nreplicaset podinfo-staging-7f477f5b85: created 2026-11-17T09:47:35Z, replicas 0 ready , image ghcr.io/aidantiu/podinfo:sha-87748a8e@sha256:2c3579210d766c0e4f1e4b1ab65c23fe3aad1009cd88712d9dd363709ee6e001\nanalysisrun podinfo-staging-55988d4f7b-12-1: phase Successful\n  metric canary-5xx-ratio: phase Successful value=[0](Successful) value=[0](Successful) value=[0](Successful)\nanalysisrun podinfo-staging-8576db94d-11-1: phase Successful\n  metric canary-5xx-ratio: phase Successful value=[0](Successful) value=[0](Successful) value=[0](Successful)\nanalysisrun podinfo-staging-8576db94d-13-1: phase Failed\n  metric canary-5xx-ratio: phase Failed value=[0.7045454545454545](Failed)\nupdate replicaset podinfo-staging-8576db94d image ghcr.io/aidantiu/podinfo:sha-a6b5a238@sha256:db9e70b717b4ad75874b4f6547a145d0452ddfec4b96eeae8c640990d8605e8c\n"
   },
   {
    "n": 3,
