@@ -67,7 +67,7 @@ func setup(a *fakeAnalyzer, items ...evidence.Item) (*Pipeline, *capture) {
 	return p, cap
 }
 
-var rolloutItem = evidence.Item{N: 2, Source: "kube", Trusted: true, Title: "rollout", Text: "phase Degraded; analysis canary-5xx-ratio failed value 0.667"}
+var rolloutItem = evidence.Item{N: 2, Source: "kube", Trusted: true, Title: "rollout", Text: "rollout podinfo-staging: phase Degraded, message \"RolloutAborted\", step 0\nanalysis canary-5xx-ratio failed value 0.667"}
 
 func answer(action string) analysis.Answer {
 	return analysis.Answer{RootCause: "bad_release_errors", Confidence: "high", Summary: "Canary returned 5xx.", Action: action,
@@ -182,5 +182,25 @@ func TestHourCapAndDedupe(t *testing.T) {
 	r3, _ := p.Handle(context.Background(), t2)
 	if r3.Degraded != "limit-hour" || a.calls != 1 || len(cap.out) != 2 {
 		t.Fatalf("%+v calls=%d out=%d", r3, a.calls, len(cap.out))
+	}
+}
+
+// Drill 2c of phase 6 wave F: Alertmanager re-sent an aborted-rollout alert after a restart, the rollout had been
+// reverted by hand and was Healthy, and the "previous digest" of the Git history was the bad digest. No revert then,
+// with a model that asks for one and in degraded mode (no model).
+func TestNoRevertWhenTheRolloutIsNotAbortedAnymore(t *testing.T) {
+	healthy := rolloutItem
+	healthy.Text = strings.Replace(rolloutItem.Text, "phase Degraded", "phase Healthy", 1)
+	for name, it := range map[string]evidence.Item{"healthy": healthy, "missing": {N: 5, Source: "loki", Title: "logs", Text: "x"}} {
+		for mode, an := range map[string]*fakeAnalyzer{"model asks for a revert": {ans: answer("revert_digest")}, "model blocked": {err: []error{groq.ErrBlocked}}} {
+			p, cap := setup(an, it)
+			r, err := p.Handle(context.Background(), trig("rollout"))
+			if err != nil || r.Revert != nil || len(cap.out) != 1 || cap.out[0].Revert != nil {
+				t.Fatalf("%s / %s: revert %+v %v", name, mode, r.Revert, err)
+			}
+			if !strings.Contains(strings.Join(r.Notes, "|"), "no revert: the alert says the rollout was aborted") {
+				t.Errorf("%s / %s: no explanation in the notes: %v", name, mode, r.Notes)
+			}
+		}
 	}
 }

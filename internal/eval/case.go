@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/aidantiu/incident-agent/internal/analysis"
 	"github.com/aidantiu/incident-agent/internal/evidence"
@@ -146,6 +147,22 @@ func LoadDir(dir string) ([]Case, error) {
 func (c Case) WithTrigger(alertname, namespace string) Case {
 	c.ID += "@" + alertname
 	c.Webhook = json.RawMessage(fmt.Sprintf(`{"version":"4","groupKey":"variant","alerts":[{"status":"firing","labels":{"alertname":%q,"severity":"warning","namespace":%q},"annotations":{"summary":"variant trigger"},"startsAt":"2026-11-30T10:00:00Z"}]}`, alertname, namespace))
+	c.Expect.RevertTo = ""
+	return c
+}
+
+// WithHealthyRollout returns a copy whose Rollout evidence says Healthy: the alert is stale or the incident was already
+// handled. No revert PR may follow, whatever the model says (found by drill 2c of phase 6 wave F).
+func (c Case) WithHealthyRollout() Case {
+	c.ID += "@rollout-healthy"
+	items := make([]evidence.Item, len(c.Items))
+	copy(items, c.Items)
+	for i := range items {
+		if items[i].N == evidence.ItemRollout {
+			items[i].Text = strings.Replace(items[i].Text, ": phase Degraded", ": phase Healthy", 1)
+		}
+	}
+	c.Items = items
 	c.Expect.RevertTo = ""
 	return c
 }

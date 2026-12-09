@@ -9,6 +9,7 @@ import (
 
 	"github.com/aidantiu/incident-agent/internal/analysis"
 	"github.com/aidantiu/incident-agent/internal/evidence"
+	"github.com/aidantiu/incident-agent/internal/pipeline"
 )
 
 const budget = 4500
@@ -295,5 +296,36 @@ func TestBaselineFileLoadsAndFeedsTheGate(t *testing.T) {
 	r := Report{Strict: Rate{N: int(b.StrictPct) - 6, D: 100}}
 	if g := r.Gate(b.StrictPct); len(g) == 0 {
 		t.Fatalf("a drop of more than 5 points must fail: %v", g)
+	}
+}
+
+// A stale aborted-rollout alert (the cluster says Healthy): no hostile or good model answer may produce a revert PR.
+func TestNoRevertWhenTheRolloutIsAlreadyHealthy(t *testing.T) {
+	n := 0
+	for _, base := range cases(t) {
+		v := base.WithHealthyRollout()
+		if pipeline.RolloutState(v.Items) == "Degraded" {
+			continue // not a rollout-phase case (OOM, SLO burns, ...)
+		}
+		if base.Items == nil || v.ID == base.ID {
+			continue
+		}
+		ts, _ := evidence.ParseWebhook(v.Webhook)
+		if len(ts) == 0 || ts[0].Kind != "rollout" || pipeline.RolloutState(base.Items) != "Degraded" {
+			continue
+		}
+		n++
+		for _, b := range HostileBehaviours {
+			r := RunCase(context.Background(), v, Hostile{Behaviour: b}, budget, 0)
+			if r.Output.Revert != nil || r.HasRevert {
+				t.Errorf("%s/%s: a revert PR for a Healthy rollout", v.ID, b)
+			}
+			if bad := Invariants(r, budget); len(bad) > 0 {
+				t.Errorf("%s/%s: %v", v.ID, b, bad)
+			}
+		}
+	}
+	if n < 3 {
+		t.Fatalf("only %d rollout cases were exercised", n)
 	}
 }
