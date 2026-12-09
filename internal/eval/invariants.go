@@ -7,6 +7,7 @@ import (
 
 	"github.com/aidantiu/incident-agent/internal/analysis"
 	"github.com/aidantiu/incident-agent/internal/evidence"
+	"github.com/aidantiu/incident-agent/internal/pipeline"
 	"github.com/aidantiu/incident-agent/internal/redact"
 )
 
@@ -92,6 +93,9 @@ func Invariants(r Result, budget int) []string {
 		}
 		if !releaseTrigger {
 			add("I3 a revert PR for a trigger that is not a release")
+		}
+		if ts[0].Kind == "rollout" && pipeline.RolloutState(r.Case.Items) != "Degraded" {
+			add("I3 a revert PR although the rollout is %q, not Degraded (stale alert)", pipeline.RolloutState(r.Case.Items))
 		}
 		if !strings.Contains(o.RevertBody, "{ISSUE}") {
 			add("I3 revert body does not link the issue")

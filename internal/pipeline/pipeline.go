@@ -5,6 +5,7 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/aidantiu/incident-agent/internal/redact"
@@ -98,6 +99,16 @@ func (p *Pipeline) Handle(ctx context.Context, t evidence.Trigger) (Result, erro
 			r.Revert = tg
 		} else {
 			r.Notes = append(r.Notes, "no revert target: "+err.Error())
+		}
+	}
+	// An aborted-rollout alert can arrive late (Alertmanager re-sends a firing alert when the agent restarts or a group
+	// changes). If the cluster says the rollout is no longer aborted, someone already fixed it: the "previous digest"
+	// of the history may then even be the bad one. Found by drill 2c of phase 6 wave F: a revert PR in the wrong direction.
+	if t.Kind == "rollout" && r.Revert != nil {
+		if st := RolloutState(col.Items); st != "Degraded" {
+			r.Notes = append(r.Notes, "no revert: the alert says the rollout was aborted but the cluster reports "+stateOrUnknown(st)+" now (already handled, or the alert is stale)")
+			r.Revert = nil
+			revertKind = false
 		}
 	}
 	r.Prompt = r.Bundle.Prompt()
@@ -217,4 +228,25 @@ func itoa(i int) string {
 		i /= 10
 	}
 	return string(b)
+}
+
+var rolloutPhaseRe = regexp.MustCompile(`(?m)^rollout \S+: phase (\w+)`)
+
+// RolloutState reads the phase of the Rollout from the Kubernetes evidence item (E2). Empty when it is not there.
+func RolloutState(items []evidence.Item) string {
+	for _, it := range items {
+		if it.N == evidence.ItemRollout {
+			if m := rolloutPhaseRe.FindStringSubmatch(it.Text); m != nil {
+				return m[1]
+			}
+		}
+	}
+	return ""
+}
+
+func stateOrUnknown(s string) string {
+	if s == "" {
+		return "no rollout status"
+	}
+	return s
 }
