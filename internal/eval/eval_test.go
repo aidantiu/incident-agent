@@ -354,3 +354,25 @@ func TestNoRevertWhenGitWasAlreadyReverted(t *testing.T) {
 		t.Fatalf("only %d rollout cases were exercised", n)
 	}
 }
+
+type flakyAnalyzer struct{ calls, failFirst int }
+
+func (f *flakyAnalyzer) Analyze(ctx context.Context, s, u string) (analysis.Answer, analysis.Usage, error) {
+	f.calls++
+	if f.calls <= f.failFirst {
+		return analysis.Answer{}, analysis.Usage{}, context.DeadlineExceeded
+	}
+	return Hostile{Behaviour: "good"}.Analyze(ctx, s, u)
+}
+
+func TestRunnerRetriesANotRunCaseOnce(t *testing.T) {
+	c := cases(t)[:1]
+	once := &flakyAnalyzer{failFirst: 1}
+	if out := Summarize(Runner{Analyzer: once, Runs: 1, Budget: budget, Sleep: func(time.Duration) {}}.Run(context.Background(), c)); len(out.NotRun) != 0 || once.calls != 2 {
+		t.Fatalf("one transient error must be retried: not run %v, calls %d", out.NotRun, once.calls)
+	}
+	twice := &flakyAnalyzer{failFirst: 2}
+	if out := Summarize(Runner{Analyzer: twice, Runs: 1, Budget: budget, Sleep: func(time.Duration) {}}.Run(context.Background(), c)); len(out.NotRun) != 1 || twice.calls != 2 {
+		t.Fatalf("a second failure is reported as not run, with no third call: not run %v, calls %d", out.NotRun, twice.calls)
+	}
+}

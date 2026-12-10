@@ -55,6 +55,13 @@ func (r Runner) Run(ctx context.Context, cases []Case) []CaseOutcome {
 			}
 			res := RunCase(ctx, c, r.Analyzer, r.Budget, i)
 			g := GradeResult(res)
+			if g.NotRun && ctx.Err() == nil {
+				// One retry for a request that could not reach the model (a 5xx, a timeout, a 429): a single transient
+				// provider error must not fail a whole nightly run. Still not run after the retry: reported, never a pass.
+				sleep(r.Pace)
+				res = RunCase(ctx, c, r.Analyzer, r.Budget, i)
+				g = GradeResult(res)
+			}
 			spent += g.TokensIn + g.TokensOut
 			o.Runs = append(o.Runs, g)
 			if r.Progress != nil {
