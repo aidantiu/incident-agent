@@ -28,7 +28,7 @@ func dashboardCmd(args []string) error {
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	b := &dashboard.Builder{BaseURL: env("PROMETHEUS_URL", "http://kube-prometheus-stack-prometheus.monitoring.svc:9090"),
-		HC: &http.Client{Timeout: 15 * time.Second}, NodeName: env("NODE_LABEL", "ymnwri-pi"), Evals: baseline()}
+		HC: &http.Client{Timeout: 15 * time.Second}, LokiURL: env("LOKI_URL", "http://loki.monitoring.svc:3100"), NodeName: env("NODE_LABEL", "ymnwri-pi"), Evals: baseline()}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if *dry {

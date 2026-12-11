@@ -6,37 +6,28 @@
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <title>gitops.ymnwri.com</title>
-<link rel="icon" href="/static/monogram.svg" type="image/svg+xml">
+<link rel="icon" href="/static/monogram.svg?v=3" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=2">
-<script src="/static/app.js?v=2" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=3">
+<script src="/static/app.js?v=3" defer></script>
 </head>
 <body>
 
 <header class="bar">
   <div class="brand">
-    <img class="logo" src="/static/monogram.svg" alt="" width="20" height="23">
+    <img class="logo" src="/static/monogram.svg?v=3" alt="" width="20" height="23">
     <h1>gitops.ymnwri.com</h1>
-  </div>
-  <div class="node-id" title="Node">
-    <span class="dot" id="node-dot" data-s="off"></span>
-    <span class="meta" id="node-name">—</span>
   </div>
   <div class="bar-right">
     <div class="live" id="live" data-state="connecting">
       <span class="dot" id="live-dot"></span>
-      <span class="meta" id="live-label">Connecting</span>
-      <span class="age" id="live-age"></span>
+      <span class="meta" id="live-label" hidden></span>
+      <span class="age"><span class="pre" id="live-pre">updated </span><span id="live-age">connecting</span></span>
     </div>
-    <div class="clocks">
-      <div class="clock"><span class="meta">UTC</span><span class="clock-v" id="clock-utc">--:--:--</span></div>
-      <div class="clock"><span class="meta">MNL</span><span class="clock-v" id="clock-mnl">--:--:--</span></div>
-    </div>
-    <button class="btn" id="refresh" type="button" aria-label="Refresh now" aria-keyshortcuts="r">
+    <button class="btn" id="refresh" type="button" aria-label="Refresh now" aria-keyshortcuts="r" data-tip="Refresh (R)">
       <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-      <kbd>R</kbd>
     </button>
   </div>
 </header>
@@ -49,171 +40,95 @@
 
 <main class="grid" id="grid" aria-busy="true">
 
-  <section class="panel p-node" aria-labelledby="h-node">
-    <header class="ph">
-      <h2 class="meta" id="h-node">Node</h2>
-      <span class="ph-r"><span class="pill" id="node-ready" data-tone="off">—</span></span>
+  <section class="tile t-traffic" aria-label="Traffic">
+    <header class="th">
+      <h2 class="meta">Traffic · 6h</h2>
+      <div class="seg" role="group" aria-label="Metric">
+        <button type="button" data-m="rps" aria-pressed="true">Req</button>
+        <button type="button" data-m="err" aria-pressed="false">5xx</button>
+        <button type="button" data-m="p95" aria-pressed="false">p95</button>
+      </div>
     </header>
-    <div class="pb node-b">
-      <div class="gauges">
-        <div class="gauge">
-          <div class="meta">CPU</div>
-          <div class="val xl" id="n-cpu">—</div>
-          <div class="bar-track" id="n-cpu-bar"><i></i></div>
-          <div class="sub" id="n-cpu-sub">&nbsp;</div>
-        </div>
-        <div class="gauge">
-          <div class="meta">Memory</div>
-          <div class="val xl" id="n-mem">—</div>
-          <div class="bar-track" id="n-mem-bar"><i></i><b class="mark" id="n-mem-mark" hidden></b></div>
-          <div class="sub" id="n-mem-sub">&nbsp;</div>
-        </div>
-        <div class="gauge">
-          <div class="meta">Disk</div>
-          <div class="val xl" id="n-disk">—</div>
-          <div class="bar-track" id="n-disk-bar"><i></i></div>
-          <div class="sub" id="n-disk-sub">&nbsp;</div>
-        </div>
+    <div class="legend">
+      <div class="lg" id="lg-staging" data-e="staging"><span class="meta"><i class="dot" data-e="staging"></i>Staging</span><span class="val hero">—</span></div>
+      <div class="lg" id="lg-prod" data-e="prod"><span class="meta"><i class="dot" data-e="prod"></i>Prod</span><span class="val hero">—</span></div>
+    </div>
+    <div class="chart" id="chart" data-tip-self></div>
+  </section>
+
+  <section class="tile t-node" id="t-node" aria-label="Node">
+    <header class="th"><h2 class="meta">Node</h2><span class="dot" id="node-dot" data-s="off"></span></header>
+    <div class="node-b">
+      <div class="ring" id="r-mem" role="img" aria-label="Memory">
+        <div class="ring-v"><div class="val xl" id="n-mem">—</div><div class="meta">Mem</div></div>
       </div>
-      <div class="sparks">
-        <div class="sp">
-          <div class="sp-h"><span class="meta">CPU · 6h</span><span class="sp-v" id="sp-cpu-v">—</span></div>
-          <div class="spark" id="sp-cpu"></div>
-        </div>
-        <div class="sp">
-          <div class="sp-h"><span class="meta">Memory · 6h</span><span class="sp-v" id="sp-mem-v">—</span></div>
-          <div class="spark" id="sp-mem"></div>
-        </div>
+      <div class="node-r">
+        <div class="meta">CPU</div>
+        <div class="val hero" id="n-cpu">—</div>
+        <div class="line" id="n-line">—</div>
       </div>
-      <dl class="facts">
-        <div><dt class="meta">Temp</dt><dd id="n-temp">—</dd></div>
-        <div><dt class="meta">Uptime</dt><dd id="n-uptime">—</dd></div>
-        <div><dt class="meta">Pods running</dt><dd id="n-pods">—</dd></div>
-      </dl>
     </div>
   </section>
 
-  <section class="panel p-staging env" id="env-staging" data-env="staging" aria-labelledby="h-env-staging"></section>
-  <section class="panel p-prod env" id="env-prod" data-env="prod" aria-labelledby="h-env-prod"></section>
-
-  <section class="panel p-apps" aria-labelledby="h-apps">
-    <header class="ph">
-      <h2 class="meta" id="h-apps">Argo CD apps</h2>
-      <span class="ph-r"><span class="pill" id="apps-sum" data-tone="off">—</span></span>
-    </header>
-    <div class="pb pb-flush">
-      <div class="apps-head meta" aria-hidden="true"><span>Application</span><span>Sync</span><span>Health</span></div>
-      <ul class="apps" id="apps"><li class="empty">—</li></ul>
+  <section class="tile t-evals" id="t-evals" aria-label="Evals">
+    <header class="th"><h2 class="meta">Evals</h2></header>
+    <div class="ev-b">
+      <div class="ev"><div class="ring" id="r-top1" role="img" aria-label="Strict top-1"><div class="ring-v"><div class="val md" id="ev-top1">—</div></div></div><span class="meta">Top-1</span></div>
+      <div class="ev"><div class="ring" id="r-cit" role="img" aria-label="Verified citations"><div class="ring-v"><div class="val md" id="ev-cit">—</div></div></div><span class="meta">Cites</span></div>
     </div>
   </section>
 
-  <section class="panel p-alerts" aria-labelledby="h-alerts">
-    <header class="ph">
-      <h2 class="meta" id="h-alerts">Alerts</h2>
-      <span class="ph-r"><span class="pill" id="alerts-sum" data-tone="off">—</span></span>
-    </header>
-    <div class="pb pb-flush">
-      <table class="alerts" id="alerts-table">
-        <thead>
-          <tr class="meta"><th scope="col">Sev</th><th scope="col">Alert</th><th scope="col">Namespace</th><th scope="col" class="r">Since</th><th scope="col" class="r">×</th></tr>
-        </thead>
-        <tbody id="alerts"></tbody>
-      </table>
-      <p class="empty" id="alerts-empty" hidden></p>
-    </div>
+  <section class="tile t-staging env" id="env-staging" data-env="staging" aria-label="Staging"></section>
+  <section class="tile t-prod env" id="env-prod" data-env="prod" aria-label="Prod"></section>
+
+  <section class="tile t-apps" id="t-apps" aria-label="Argo CD apps">
+    <header class="th"><h2 class="meta">Apps</h2><span class="line changed" id="apps-changed" hidden></span></header>
+    <div class="val hero" id="apps-big">—</div>
+    <div class="matrix" id="matrix"></div>
   </section>
 
-  <section class="panel p-evals" aria-labelledby="h-evals">
-    <header class="ph">
-      <h2 class="meta" id="h-evals">Evals</h2>
-      <span class="ph-r"><span class="meta muted" id="ev-date">—</span></span>
-    </header>
-    <div class="pb evals-b">
-      <div class="ev-pair">
-        <div class="gauge">
-          <div class="meta">Strict top-1</div>
-          <div class="val xl" id="ev-top1">—</div>
-          <div class="bar-track" id="ev-top1-bar"><i></i></div>
-        </div>
-        <div class="gauge">
-          <div class="meta">Verified citations</div>
-          <div class="val xl" id="ev-cit">—</div>
-          <div class="bar-track" id="ev-cit-bar"><i></i></div>
-        </div>
-      </div>
-      <dl class="kv">
-        <div><dt class="meta">Cases</dt><dd id="ev-cases">—</dd></div>
-        <div><dt class="meta">Prompt</dt><dd class="mono" id="ev-prompt">—</dd></div>
-        <div class="wide"><dt class="meta">Model</dt><dd class="mono" id="ev-model">—</dd></div>
-      </dl>
-    </div>
+  <section class="tile t-alerts" id="t-alerts" aria-label="Alerts">
+    <header class="th"><h2 class="meta">Alerts</h2></header>
+    <div class="val hero" id="al-big">—</div>
+    <ul class="chips" id="al-chips"></ul>
   </section>
 
-  <section class="panel p-agent" aria-labelledby="h-agent">
-    <header class="ph">
-      <h2 class="meta" id="h-agent">Incident agent</h2>
-      <span class="ph-r"><span class="dot" id="ag-dot" data-s="off"></span><span class="meta" id="ag-state">—</span></span>
-    </header>
-    <div class="pb agent-b">
-      <dl class="kv kv-3">
-        <div><dt class="meta">Version</dt><dd class="mono" id="ag-version">—</dd></div>
-        <div><dt class="meta">One-tap</dt><dd><span class="pill" id="ag-onetap" data-tone="off">—</span></dd></div>
-        <div><dt class="meta">Tokens 24h</dt><dd class="num" id="ag-tokens">—</dd></div>
-      </dl>
-      <div class="tiles">
-        <div class="tile"><div class="meta">Analysed</div><div class="val lg" id="ag-analysed">—</div></div>
-        <div class="tile"><div class="meta">Degraded</div><div class="val lg" id="ag-degraded">—</div></div>
-        <div class="tile"><div class="meta">Published</div><div class="val lg" id="ag-created">—</div></div>
-        <div class="tile"><div class="meta">Publish failed</div><div class="val lg" id="ag-failed">—</div></div>
-      </div>
-      <div class="taps">
-        <div class="meta taps-l">Taps</div>
-        <div class="tap"><span class="dot" data-s="ok"></span><span class="meta">Approved</span><span class="num" id="ag-tap-ok">—</span></div>
-        <div class="tap"><span class="dot" data-s="info"></span><span class="meta">Ignored</span><span class="num" id="ag-tap-ig">—</span></div>
-        <div class="tap"><span class="dot" data-s="warn"></span><span class="meta">Refused</span><span class="num" id="ag-tap-re">—</span></div>
-      </div>
-      <div class="incident" id="incident">
-        <div class="inc-h"><span class="meta">Last incident</span><span class="meta muted" id="inc-when">—</span></div>
-        <div class="inc-b" id="inc-body"><span class="muted">—</span></div>
-      </div>
+  <section class="tile t-agent" id="t-agent" aria-label="Incident agent">
+    <header class="th"><h2 class="meta">Incident agent</h2><span class="dot" id="ag-dot" data-s="off"></span></header>
+    <div class="ag-row">
+      <div class="ag-n"><div class="val hero" id="ag-analysed">—</div><div class="meta">Analysed</div></div>
+      <span class="pill" id="ag-onetap" data-tone="off">—</span>
     </div>
+    <div class="line" id="ag-last">—</div>
+  </section>
+
+  <section class="tile t-logs" id="t-logs" aria-label="Error logs">
+    <header class="th"><h2 class="meta">Errors · 1h</h2><span class="meta num" id="lg-count"></span></header>
+    <ul class="logs" id="logs"><li class="empty">—</li></ul>
   </section>
 
 </main>
 
 <footer class="foot">
-  <div class="foot-l" id="errors" title=""><span class="dot" id="err-dot" data-s="off"></span><span id="err-text">Collector errors —</span></div>
-  <div class="foot-r meta"><span id="foot-gen"></span><span class="sep" aria-hidden="true">·</span><span>polls every 15 s</span><span class="sep" aria-hidden="true">·</span><span><kbd>R</kbd> refresh</span></div>
+  <div class="foot-l" id="errors" data-tip=""><span class="dot" id="err-dot" data-s="off"></span><span id="err-text">—</span></div>
+  <div class="foot-r meta"><span id="clock-utc">--:-- UTC</span><span class="sep" aria-hidden="true">·</span><span id="clock-mnl">--:-- MNL</span></div>
 </footer>
 
 <div class="tip" id="tip" hidden></div>
 <div class="sr-only" id="sr-status" aria-live="polite"></div>
 
 <template id="tpl-env">
-  <header class="ph">
-    <h2 class="meta"><span class="dot" data-f="dot" data-s="off"></span> <span data-f="name"></span></h2>
-    <span class="ph-r"><span class="pill" data-f="phase" data-tone="off">—</span></span>
+  <header class="th">
+    <h2 class="meta" data-f="name"></h2>
+    <span class="phase"><i class="dot" data-f="dot" data-s="off"></i><span class="meta" data-f="phase">—</span></span>
   </header>
-  <div class="pb env-b">
-    <div class="env-meta">
-      <span class="meta">Image</span><code class="image" data-f="image">—</code>
-      <span class="meta">Canary</span><span class="num" data-f="canary">—</span>
+  <div class="env-b">
+    <div class="ring" data-f="ring" role="img" aria-label="SLO budget left">
+      <div class="ring-v"><div class="val xl" data-f="slo">—</div><div class="meta">SLO</div></div>
     </div>
-    <div class="metric">
-      <div class="m-l"><div class="meta">Requests</div><div class="val lg" data-f="rps">—</div></div>
-      <div class="spark" data-f="sp-rps"></div>
-    </div>
-    <div class="metric">
-      <div class="m-l"><div class="meta">5xx ratio</div><div class="val lg" data-f="err">—</div></div>
-      <div class="spark" data-f="sp-err"></div>
-    </div>
-    <div class="metric">
-      <div class="m-l"><div class="meta">p95 latency</div><div class="val lg" data-f="p95">—</div></div>
-      <div class="spark" data-f="sp-p95"></div>
-    </div>
-    <div class="slo">
-      <div class="slo-h"><span class="meta">SLO budget left</span><span class="val md" data-f="slo">—</span></div>
-      <div class="bar-track" data-f="slo-bar"><i></i></div>
+    <div class="env-r">
+      <code class="chip" data-f="image">—</code>
+      <div class="line" data-f="line">—</div>
     </div>
   </div>
 </template>

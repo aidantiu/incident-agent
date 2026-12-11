@@ -19,14 +19,15 @@ import (
 )
 
 type Snapshot struct {
-	GeneratedAt string   `json:"generated_at"`
-	Node        Node     `json:"node"`
-	Apps        []App    `json:"apps"`
-	Envs        []Env    `json:"envs"`
-	Alerts      []Alert  `json:"alerts"`
-	Agent       Agent    `json:"agent"`
-	Evals       *Evals   `json:"evals"`
-	Errors      []string `json:"errors"`
+	GeneratedAt string    `json:"generated_at"`
+	Node        Node      `json:"node"`
+	Apps        []App     `json:"apps"`
+	Envs        []Env     `json:"envs"`
+	Alerts      []Alert   `json:"alerts"`
+	Agent       Agent     `json:"agent"`
+	Evals       *Evals    `json:"evals"`
+	Logs        []LogLine `json:"logs"` // latest error-level lines, podinfo staging and prod, last hour; null when Loki fails
+	Errors      []string  `json:"errors"`
 }
 
 // Point is [unix seconds, value]; the value is null for a gap.
@@ -46,9 +47,17 @@ type Node struct {
 }
 
 type App struct {
-	Name   string `json:"name"`
-	Sync   string `json:"sync"`
-	Health string `json:"health"`
+	Name     string `json:"name"`
+	Sync     string `json:"sync"`
+	Health   string `json:"health"`
+	Syncs24h int    `json:"syncs_24h"`
+}
+
+// LogLine is untrusted text from the workloads: the UI must render it as text, never as markup.
+type LogLine struct {
+	Env  string `json:"env"`
+	At   string `json:"at"`
+	Line string `json:"line"`
 }
 
 type Env struct {
@@ -113,6 +122,7 @@ const (
 // Builder queries Prometheus. Now is injectable for tests.
 type Builder struct {
 	BaseURL  string // http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+	LokiURL  string // http://loki.monitoring.svc:3100; empty: no log tile
 	HC       *http.Client
 	Now      func() time.Time
 	NodeName string
@@ -289,6 +299,7 @@ func (b *Builder) Snapshot(ctx context.Context) Snapshot {
 	run(func() { s.Envs = b.envs(ctx) })
 	run(func() { s.Alerts = b.alerts(ctx) })
 	run(func() { s.Agent = b.agent(ctx) })
+	run(func() { s.Logs = b.logs(ctx) })
 	wg.Wait()
 	b.mu.Lock()
 	s.Errors = append([]string{}, b.errs...)
@@ -326,10 +337,14 @@ func (b *Builder) apps(ctx context.Context) []App {
 	if rows == nil {
 		return nil
 	}
+	syncs := map[string]int{}
+	for _, r := range b.vec(ctx, "argocd syncs", `sum by (name) (increase(argocd_app_sync_total[24h]))`) {
+		syncs[r.L["name"]] = int(math.Round(r.V))
+	}
 	seen := map[string]App{}
 	for _, r := range rows {
 		if n := r.L["name"]; n != "" {
-			seen[n] = App{Name: n, Sync: r.L["sync_status"], Health: r.L["health_status"]}
+			seen[n] = App{Name: n, Sync: r.L["sync_status"], Health: r.L["health_status"], Syncs24h: syncs[n]}
 		}
 	}
 	out := make([]App, 0, len(seen))
@@ -527,4 +542,61 @@ func (b *Builder) agent(ctx context.Context) Agent {
 		a.Tokens24h = i64(&v)
 	}
 	return a
+}
+
+const maxLogLine = 240
+
+func (b *Builder) logs(ctx context.Context) []LogLine {
+	if b.LokiURL == "" {
+		return nil
+	}
+	end := b.now()
+	q := url.Values{"query": {`{namespace=~"podinfo-(staging|prod)"} |~ "(?i)(level=error|\"level\":\"error\"|ERROR)"`},
+		"limit": {"12"}, "direction": {"backward"},
+		"start": {strconv.FormatInt(end.Add(-time.Hour).UnixNano(), 10)}, "end": {strconv.FormatInt(end.UnixNano(), 10)}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(b.LokiURL, "/")+"/loki/api/v1/query_range?"+q.Encode(), nil)
+	if err != nil {
+		return nil
+	}
+	resp, err := b.HC.Do(req)
+	if err != nil {
+		b.fail("loki", fmt.Errorf("unreachable"))
+		return nil
+	}
+	defer resp.Body.Close()
+	var r struct {
+		Status string `json:"status"`
+		Data   struct {
+			Result []struct {
+				Stream map[string]string `json:"stream"`
+				Values [][2]string       `json:"values"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&r) != nil || r.Status != "success" {
+		b.fail("loki", fmt.Errorf("HTTP %d", resp.StatusCode))
+		return nil
+	}
+	out := []LogLine{}
+	for _, st := range r.Data.Result {
+		env := envLabels[st.Stream["namespace"]]
+		for _, v := range st.Values {
+			ns, _ := strconv.ParseInt(v[0], 10, 64)
+			line := strings.Map(func(r rune) rune {
+				if r < 0x20 && r != '\t' {
+					return -1 // no control characters (terminal escapes) reach the page
+				}
+				return r
+			}, v[1])
+			if len([]rune(line)) > maxLogLine {
+				line = string([]rune(line)[:maxLogLine]) + "…"
+			}
+			out = append(out, LogLine{Env: env, At: time.Unix(0, ns).UTC().Format(time.RFC3339), Line: line})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].At > out[j].At })
+	if len(out) > 12 {
+		out = out[:12]
+	}
+	return out
 }
