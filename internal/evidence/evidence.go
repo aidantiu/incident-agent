@@ -129,7 +129,9 @@ func Build(t Trigger, items []Item, budgetTokens int) Bundle {
 // Prompt renders the bundle as the user message. Untrusted text is marked as such.
 func (b Bundle) Prompt() string {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "Incident in environment %q, trigger kind %q. Evidence follows; classify it.\n\n", b.Trigger.Env, b.Trigger.Kind)
+	fmt.Fprintf(&sb, "Incident in environment %q, trigger kind %q. Evidence follows; classify it.\n", b.Trigger.Env, b.Trigger.Kind)
+	have, missing := b.Coverage()
+	fmt.Fprintf(&sb, "Evidence available: %s. Not available (collector failed or nothing collected): %s.\n\n", orNone(have), orNone(missing))
 	for _, it := range b.Items {
 		trust := "untrusted"
 		if it.Trusted {
@@ -182,4 +184,58 @@ func Classify(a Alert) (kind, env string, ok bool) {
 		}
 	}
 	return "", "", false
+}
+
+var itemNames = map[int]string{ItemAlert: "alert", ItemRollout: "rollout status", ItemEvents: "warning events", ItemMetrics: "metrics",
+	ItemLogs: "error logs", ItemGit: "Git history", ItemDenials: "denials and network policies", ItemPods: "pod status"}
+
+// Coverage lists which kinds of evidence the model can use and which are missing. Computed here, not by the model:
+// without it a failed collector and a quiet system look the same. A metrics item whose every query failed is missing.
+// (Weak spot found in phase 6: with only the alert and Git history the model blamed a release.)
+func (b Bundle) Coverage() (have, missing []string) {
+	present := map[int]bool{}
+	for _, it := range b.Items {
+		if it.N == ItemMetrics && allFailed(it.Text) {
+			continue
+		}
+		present[it.N] = true
+	}
+	for n := ItemAlert; n <= ItemPods; n++ {
+		name := fmt.Sprintf("E%d %s", n, itemNames[n])
+		if present[n] {
+			have = append(have, name)
+		} else {
+			missing = append(missing, name)
+		}
+	}
+	return have, missing
+}
+
+// Usable counts the kinds of evidence beyond the alert and Git history (the two that exist for every incident).
+func (b Bundle) Usable() int {
+	have, _ := b.Coverage()
+	n := 0
+	for _, h := range have {
+		if !strings.HasPrefix(h, fmt.Sprintf("E%d ", ItemAlert)) && !strings.HasPrefix(h, fmt.Sprintf("E%d ", ItemGit)) {
+			n++
+		}
+	}
+	return n
+}
+
+func allFailed(text string) bool {
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	for _, l := range lines {
+		if !strings.HasSuffix(strings.TrimSpace(l), "query failed") {
+			return false
+		}
+	}
+	return len(lines) > 0
+}
+
+func orNone(l []string) string {
+	if len(l) == 0 {
+		return "none"
+	}
+	return strings.Join(l, ", ")
 }

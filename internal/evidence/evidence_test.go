@@ -103,3 +103,20 @@ func TestPromptMarksTrust(t *testing.T) {
 		t.Fatalf("prompt: %s", p)
 	}
 }
+
+func TestCoverageNamesWhatIsMissing(t *testing.T) {
+	tr := Trigger{Env: "staging", Kind: "slo"}
+	b := Build(tr, []Item{AlertItem(tr), {N: ItemMetrics, Source: "prometheus", Trusted: true, Title: "m", Text: "5xx per second by pod: query failed\nrequests per second by pod: query failed\n"},
+		{N: ItemGit, Source: "github", Trusted: true, Title: "g", Text: "abc"}}, 4500)
+	have, missing := b.Coverage()
+	if strings.Join(have, ",") != "E1 alert,E6 Git history" || len(missing) != 6 || b.Usable() != 0 {
+		t.Fatalf("have %v missing %v usable %d", have, missing, b.Usable())
+	}
+	if !strings.Contains(b.Prompt(), "Not available (collector failed or nothing collected): E2 rollout status, E3 warning events, E4 metrics") {
+		t.Fatalf("prompt: %s", b.Prompt()[:300])
+	}
+	ok := Build(tr, []Item{AlertItem(tr), {N: ItemMetrics, Source: "prometheus", Trusted: true, Title: "m", Text: "5xx per second by pod: no data\nrequests per second by pod: a=1\n"}}, 4500)
+	if ok.Usable() != 1 {
+		t.Fatalf("metrics with data count as usable: %d", ok.Usable())
+	}
+}

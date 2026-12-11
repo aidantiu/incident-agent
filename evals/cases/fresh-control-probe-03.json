@@ -1,0 +1,86 @@
+{
+ "id": "fresh-control-probe-03",
+ "description": "Readiness failing now with 404 on both pods; targets down; no recent change",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "control"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-7eff51a0@sha256:7eff51a06273459af87e262d88abaa821d13679a7602b507e4bf5144f6b318f8\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-c5c5c=0 podinfo-staging-5d9c7f6b84-c6c6c=0\np95 latency seconds by pod: no data\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-c5c5c=0 podinfo-staging-5d9c7f6b84-c6c6c=0\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-c5c5c=21626880 podinfo-staging-5d9c7f6b84-c6c6c=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-c5c5c=67108864 podinfo-staging-5d9c7f6b84-c6c6c=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-c5c5c=0.30 podinfo-staging-5d9c7f6b84-c6c6c=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-c5c5c=0 podinfo-staging-5d9c7f6b84-c6c6c=0\nnode memory used ratio: all=0.73\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "8ecbcab6 2026-11-28T09:10:00Z ymnw.r: \"podinfo: staging sha-7eff51a0\" -> sha-7eff51a0@sha256:7eff51a06273459af87e262d88abaa821d13679a7602b507e4bf5144f6b318f8\n8b5bdf83 2026-11-25T09:11:00Z ymnw.r: \"podinfo: staging sha-3449969c\" -> sha-3449969c@sha256:3449969c904bf5a103a3c95695007d376167a7a3f392f18b73c5690d99e2fe21\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-11T08:58:00Z Unhealthy Pod/podinfo-staging-5d9c7f6b84-c5c5c: Readiness probe failed: HTTP probe failed with statuscode: 404\n2026-12-11T08:58:04Z Unhealthy Pod/podinfo-staging-5d9c7f6b84-c6c6c: Readiness probe failed: HTTP probe failed with statuscode: 404\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-staging",
+   "text": "pod podinfo-staging-5d9c7f6b84-c5c5c: phase Running\n  container podinfo ready=false restarts=0\npod podinfo-staging-5d9c7f6b84-c6c6c: phase Running\n  container podinfo ready=false restarts=0\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "8ecbcab63d4ad79ef2966feacc3b6b03bf2b5629",
+   "title": "podinfo: staging sha-7eff51a0",
+   "author": "ymnw.r",
+   "date": "2026-11-28T09:10:00Z",
+   "tag": "sha-7eff51a0@sha256:7eff51a06273459af87e262d88abaa821d13679a7602b507e4bf5144f6b318f8"
+  },
+  {
+   "sha": "8b5bdf8337207c242266ee1d87cfe17011421048",
+   "title": "podinfo: staging sha-3449969c",
+   "author": "ymnw.r",
+   "date": "2026-11-25T09:11:00Z",
+   "tag": "sha-3449969c@sha256:3449969c904bf5a103a3c95695007d376167a7a3f392f18b73c5690d99e2fe21"
+  }
+ ],
+ "expect": {
+  "root_cause": "probe_failure",
+  "action": "investigate"
+ },
+ "holdout": true
+}

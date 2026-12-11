@@ -275,7 +275,8 @@ func TestCatalogueShape(t *testing.T) {
 			t.Errorf("label %s has every case held out", l)
 		}
 	}
-	if share := float64(holdout) / float64(len(cs)); share < 0.25 || share > 0.4 || len(cs) < 30 || recorded < 6 {
+	// 25% to 45%: about a third held out, plus room for a fresh held-out set written for one change (2026-12-11).
+	if share := float64(holdout) / float64(len(cs)); share < 0.25 || share > 0.45 || len(cs) < 30 || recorded < 6 {
 		t.Errorf("catalogue: %d cases, %.0f%% held out, %d recorded", len(cs), 100*share, recorded)
 	}
 }
