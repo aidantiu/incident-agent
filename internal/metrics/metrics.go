@@ -1,4 +1,4 @@
-// Package metrics is a tiny Prometheus text-format registry (counters only), to keep the binary free of dependencies.
+// Package metrics is a tiny Prometheus text-format registry (counters, plus single-series gauges), to keep the binary free of dependencies.
 package metrics
 
 import (
@@ -16,8 +16,7 @@ type Registry struct {
 
 func New() *Registry { return &Registry{c: map[string]float64{}} }
 
-// Add increments the counter name{labels}. labels are key, value pairs.
-func (r *Registry) Add(name string, v float64, labels ...string) {
+func key(name string, labels []string) string {
 	var sb strings.Builder
 	sb.WriteString(name)
 	if len(labels) > 0 {
@@ -30,8 +29,28 @@ func (r *Registry) Add(name string, v float64, labels ...string) {
 		}
 		sb.WriteString("}")
 	}
+	return sb.String()
+}
+
+// Add increments the counter name{labels}. labels are key, value pairs.
+func (r *Registry) Add(name string, v float64, labels ...string) {
+	k := key(name, labels)
 	r.mu.Lock()
-	r.c[sb.String()] += v
+	r.c[k] += v
+	r.mu.Unlock()
+}
+
+// SetOnly makes name{labels} the single series of the gauge name: every other series of that name is dropped,
+// so a gauge whose labels vary (the last incident) keeps a constant cardinality.
+func (r *Registry) SetOnly(name string, v float64, labels ...string) {
+	k := key(name, labels)
+	r.mu.Lock()
+	for old := range r.c {
+		if old == name || strings.HasPrefix(old, name+"{") {
+			delete(r.c, old)
+		}
+	}
+	r.c[k] = v
 	r.mu.Unlock()
 }
 

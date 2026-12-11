@@ -73,6 +73,8 @@ func main() {
 		err = recordCmd(os.Args[2:])
 	case "eval":
 		err = evalCmd(os.Args[2:])
+	case "status-push":
+		err = statusPushCmd(os.Args[2:])
 	case "version":
 		fmt.Println(version, "prompt", analysis.PromptVersion)
 	default:

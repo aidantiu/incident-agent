@@ -139,6 +139,11 @@ func (p *Pipeline) Handle(ctx context.Context, t evidence.Trigger) (Result, erro
 		mode = "degraded"
 	}
 	p.Metrics.Add("incident_agent_incidents_total", 1, "mode", mode, "kind", t.Kind, "env", t.Env)
+	rootCause := "none"
+	if r.Degraded == "" && r.Answer != nil {
+		rootCause = r.Answer.RootCause
+	}
+	p.Metrics.SetOnly("incident_agent_last_incident_timestamp_seconds", float64(time.Now().Unix()), "env", t.Env, "kind", t.Kind, "root_cause", rootCause)
 	if err := p.Publisher.Publish(ctx, r.Output); err != nil {
 		p.Metrics.Add("incident_agent_publish_errors_total", 1)
 		return r, err
