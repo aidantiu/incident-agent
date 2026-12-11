@@ -219,3 +219,26 @@ func TestNoRevertInTheWrongDirectionWhenGitIsAlreadyReverted(t *testing.T) {
 		t.Errorf("no explanation: %v", r.Notes)
 	}
 }
+
+func TestLastIncidentGaugeKeepsOnlyTheLatestSeries(t *testing.T) {
+	good := answer("revert_digest")
+	p, _ := setup(&fakeAnalyzer{ans: good}, rolloutItem)
+	if _, err := p.Handle(context.Background(), trig("rollout")); err != nil {
+		t.Fatal(err)
+	}
+	var sb strings.Builder
+	p.Metrics.Write(&sb)
+	if !strings.Contains(sb.String(), `incident_agent_last_incident_timestamp_seconds{env="prod",kind="rollout",root_cause="`+good.RootCause+`"}`) {
+		t.Fatalf("analysed incident not recorded:\n%s", sb.String())
+	}
+	p.Analyzer = nil // degraded: no model
+	if _, err := p.Handle(context.Background(), trig("slo")); err != nil {
+		t.Fatal(err)
+	}
+	sb.Reset()
+	p.Metrics.Write(&sb)
+	out := sb.String()
+	if n := strings.Count(out, "incident_agent_last_incident_timestamp_seconds"); n != 1 || !strings.Contains(out, `kind="slo",root_cause="none"`) {
+		t.Fatalf("want exactly the degraded series:\n%s", out)
+	}
+}
