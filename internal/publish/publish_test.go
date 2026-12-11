@@ -241,3 +241,39 @@ func TestTelegramErrorsNeverContainTheToken(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// One-tap approval (ADR-0023): the message of an incident with a revert PR carries Approve and Ignore buttons for
+// exactly that PR; a message without a PR carries none.
+func TestLiveAddsButtonsOnlyWhenARevertPRExists(t *testing.T) {
+	for _, withPR := range []bool{true, false} {
+		f := newFake(t, tagNew)
+		g, stop := gh(f)
+		var markups []string
+		tg := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.ParseForm()
+			markups = append(markups, r.Form.Get("reply_markup"))
+			w.Write([]byte(`{"ok":true,"result":{"message_id":5}}`))
+		}))
+		l := Live{GH: g, TG: &Telegram{BaseURL: tg.URL, Token: "SECRET", ChatID: "42", HC: tg.Client()}, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+			Buttons: func(pr int) [][]Button { return [][]Button{{{Text: "Approve", Data: "approve:" + itoa(pr)}}} }}
+		o := Output{Key: "staging/rollout", IssueTitle: "Incident", IssueBody: "body\n<!-- incident-key: staging/rollout -->\n", RevertTitle: "rt",
+			RevertBody: "Closes {ISSUE}.", TelegramText: "Issue: {ISSUE_URL}\n"}
+		if withPR {
+			o.Revert = target()
+		}
+		if err := l.Publish(context.Background(), o); err != nil {
+			t.Fatal(err)
+		}
+		stop()
+		tg.Close()
+		if len(markups) != 1 {
+			t.Fatalf("withPR=%v: %d messages", withPR, len(markups))
+		}
+		if withPR != strings.Contains(markups[0], `"callback_data":"approve:1"`) {
+			t.Fatalf("withPR=%v: markup %q", withPR, markups[0])
+		}
+		if withPR && (len(f.comments) != 1 || !strings.Contains(f.comments[0], "button in the Telegram message")) {
+			t.Fatalf("the issue comment must mention the button: %v", f.comments)
+		}
+	}
+}

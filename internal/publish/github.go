@@ -18,7 +18,8 @@ import (
 
 const IssueLabel = "incident"
 
-// GitHub writes the issue and the revert pull request with a GitHub App installation token. It never merges.
+// GitHub writes the issue and the revert pull request with a GitHub App installation token. The App never approves
+// and never merges by itself: a merge happens only through GitHub auto-merge after the owner approved (ADR-0023).
 type GitHub struct {
 	BaseURL string // https://api.github.com
 	Repo    string // aidantiu/platform-gitops
@@ -34,6 +35,10 @@ type apiError struct {
 func (e apiError) Error() string { return fmt.Sprintf("github HTTP %d: %s", e.Status, e.Msg) }
 
 func (g *GitHub) do(ctx context.Context, method, path string, in, out any) error {
+	return g.doURL(ctx, method, strings.TrimRight(g.BaseURL, "/")+"/repos/"+g.Repo+path, in, out)
+}
+
+func (g *GitHub) doURL(ctx context.Context, method, u string, in, out any) error {
 	tok, err := g.Token(ctx)
 	if err != nil {
 		return fmt.Errorf("token: %w", err)
@@ -43,7 +48,7 @@ func (g *GitHub) do(ctx context.Context, method, path string, in, out any) error
 		b, _ := json.Marshal(in)
 		body = bytes.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(g.BaseURL, "/")+"/repos/"+g.Repo+path, body)
+	req, err := http.NewRequestWithContext(ctx, method, u, body)
 	if err != nil {
 		return err
 	}
@@ -190,4 +195,62 @@ func (g *GitHub) CreateRevertPR(ctx context.Context, t *gitrevert.Target, title,
 		return nil, fmt.Errorf("pull request: %w", err)
 	}
 	return &Ref{pr.Number, pr.HTMLURL}, nil
+}
+
+// PR is what the one-tap approval needs to know about a pull request before acting on it.
+type PR struct {
+	Number    int       `json:"number"`
+	State     string    `json:"state"`
+	Merged    bool      `json:"merged"`
+	Draft     bool      `json:"draft"`
+	NodeID    string    `json:"node_id"`
+	HTMLURL   string    `json:"html_url"`
+	CreatedAt time.Time `json:"created_at"`
+	Changed   int       `json:"changed_files"`
+	User      struct {
+		Login string `json:"login"`
+	} `json:"user"`
+	Base struct {
+		Ref string `json:"ref"`
+	} `json:"base"`
+	Head struct {
+		Ref  string `json:"ref"`
+		Repo struct {
+			FullName string `json:"full_name"`
+		} `json:"repo"`
+	} `json:"head"`
+}
+
+func (g *GitHub) PullRequest(ctx context.Context, n int) (*PR, error) {
+	var pr PR
+	if err := g.do(ctx, http.MethodGet, fmt.Sprintf("/pulls/%d", n), nil, &pr); err != nil {
+		return nil, err
+	}
+	return &pr, nil
+}
+
+// Approve submits an approving review. Used with the OWNER's token (agent-pr-guard counts only the owner's review).
+func (g *GitHub) Approve(ctx context.Context, n int, body string) error {
+	return g.do(ctx, http.MethodPost, fmt.Sprintf("/pulls/%d/reviews", n), map[string]string{"event": "APPROVE", "body": body}, nil)
+}
+
+// EnableAutoMerge asks GitHub to squash-merge the pull request once every required check passes. GitHub merges, not
+// the agent: if a check fails (agent-pr-guard, verify-digest, ...) nothing is merged.
+func (g *GitHub) EnableAutoMerge(ctx context.Context, nodeID string) error {
+	q := map[string]any{
+		"query":     `mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { clientMutationId } }`,
+		"variables": map[string]string{"id": nodeID},
+	}
+	var out struct {
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	if err := g.doURL(ctx, http.MethodPost, strings.TrimRight(g.BaseURL, "/")+"/graphql", q, &out); err != nil {
+		return err
+	}
+	if len(out.Errors) > 0 {
+		return fmt.Errorf("auto-merge: %s", out.Errors[0].Message)
+	}
+	return nil
 }

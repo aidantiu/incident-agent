@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/aidantiu/incident-agent/internal/analysis"
+	"github.com/aidantiu/incident-agent/internal/approve"
 	"github.com/aidantiu/incident-agent/internal/collect"
 	"github.com/aidantiu/incident-agent/internal/eval"
 	"github.com/aidantiu/incident-agent/internal/evidence"
@@ -315,6 +316,7 @@ func serve() error {
 		an = c
 	}
 	m := metrics.New()
+	var approver *approve.Approver
 	var pub publish.Publisher = publish.DryRun{W: os.Stdout}
 	if !dry {
 		if multi.Git == nil {
@@ -329,6 +331,10 @@ func serve() error {
 		} else {
 			log.Warn("no Telegram credentials: incidents are written to GitHub only")
 		}
+		if ap := oneTap(log, live, m, hc); ap != nil {
+			live.Buttons = approve.Buttons
+			approver = ap
+		}
 		pub = live
 	}
 	p := &pipeline.Pipeline{
@@ -339,6 +345,9 @@ func serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go srv.Run(ctx)
+	if approver != nil {
+		go approver.Run(ctx)
+	}
 	hs := &http.Server{Addr: env("LISTEN", ":8080"), Handler: srv.Mux(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
@@ -346,9 +355,44 @@ func serve() error {
 		defer c()
 		_ = hs.Shutdown(sc)
 	}()
-	log.Info("incident-agent listening", "addr", hs.Addr, "version", version, "dry_run", dry, "model", an != nil)
+	log.Info("incident-agent listening", "addr", hs.Addr, "version", version, "dry_run", dry, "model", an != nil, "one_tap", approver != nil)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
+}
+
+// oneTap builds the Telegram approver when it is enabled and every credential is present (ADR-0023). It needs the
+// owner's fine-grained GitHub token (Pull requests: write on the GitOps repository only): the App cannot approve.
+func oneTap(log *slog.Logger, live publish.Live, m *metrics.Registry, hc *http.Client) *approve.Approver {
+	if env("ONE_TAP", "true") != "true" || live.TG == nil {
+		return nil
+	}
+	ownerTok, err := readFile(env("OWNER_APPROVE_TOKEN_FILE", "/etc/incident-agent/owner-approve-token"))
+	if err != nil || ownerTok == "" {
+		log.Info("no owner approval token: Telegram messages carry no Approve button")
+		return nil
+	}
+	chat, err := strconv.ParseInt(live.TG.ChatID, 10, 64)
+	if err != nil {
+		log.Warn("Telegram chat id is not numeric: no Approve button")
+		return nil
+	}
+	owner := chat // a private chat's id is the user's id
+	if v := os.Getenv("TELEGRAM_OWNER_ID"); v != "" {
+		if owner, err = strconv.ParseInt(v, 10, 64); err != nil {
+			log.Warn("TELEGRAM_OWNER_ID is not numeric: no Approve button")
+			return nil
+		}
+	}
+	if owner <= 0 {
+		log.Warn("the chat is a group and TELEGRAM_OWNER_ID is not set: no Approve button")
+		return nil
+	}
+	return &approve.Approver{
+		TG: live.TG, App: live.GH, Owner: &publish.GitHub{BaseURL: live.GH.BaseURL, Repo: live.GH.Repo, HC: hc,
+			Token: func(context.Context) (string, error) { return ownerTok, nil }},
+		OwnerID: owner, ChatID: chat, BotLogin: env("AGENT_BOT_LOGIN", "ymnwri-incident-agent[bot]"), Repo: live.GH.Repo,
+		MaxAge: 6 * time.Hour, Watch: 15 * time.Minute, Poll: 15 * time.Second, Log: log, Metrics: m,
+	}
 }
