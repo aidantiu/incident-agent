@@ -44,7 +44,7 @@ func (s *Server) Mux() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Cache-Control", "private, no-cache")
 		_, _ = w.Write(b)
 	})))
 	return headers(mux)
@@ -59,16 +59,18 @@ func headers(h http.Handler) http.Handler {
 		hd.Set("Referrer-Policy", "no-referrer")
 		hd.Set("X-Frame-Options", "DENY")
 		hd.Set("X-Robots-Tag", "noindex, nofollow")
+		hd.Set("Cache-Control", "private, no-store") // default for every response, refusals included; handlers may relax it
 		h.ServeHTTP(w, r)
 	})
 }
 
 func cacheStatic(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// private: nothing of this page may be kept by a shared cache (Cloudflare caches .js, .css, fonts by default).
 		if ext := path.Ext(r.URL.Path); ext == ".woff2" || ext == ".svg" {
-			w.Header().Set("Cache-Control", "public, max-age=86400")
+			w.Header().Set("Cache-Control", "private, max-age=86400")
 		} else {
-			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("Cache-Control", "private, no-cache")
 		}
 		h.ServeHTTP(w, r)
 	})
@@ -84,7 +86,7 @@ func (s *Server) guard(h http.Handler) http.Handler {
 		}
 		if _, err := s.Access.Verify(r.Context(), r.Header.Get("Cf-Access-Jwt-Assertion")); err != nil {
 			s.Log.Warn("request refused", "reason", err.Error(), "path", r.URL.Path)
-			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Cache-Control", "private, no-store")
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusUnauthorized)
@@ -115,6 +117,6 @@ func (s *Server) snapshot(w http.ResponseWriter, r *http.Request) {
 	b := s.cached
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Cache-Control", "private, no-store")
 	_, _ = w.Write(b)
 }

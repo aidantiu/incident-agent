@@ -142,10 +142,13 @@ func TestServerFailsClosedAndSetsHeaders(t *testing.T) {
 		t.Fatalf("no token: %d", r.StatusCode)
 	}
 	tok := p.token(t, map[string]any{"alg": "RS256", "kid": "k1"}, goodClaims(p), p.key)
-	for _, path := range []string{"/", "/api/snapshot"} {
+	for _, path := range []string{"/", "/api/snapshot", "/static/app.js", "/static/fonts/inter.woff2"} {
 		r := get(path, tok)
 		if r.StatusCode != 200 {
 			t.Fatalf("%s with a valid token: %d", path, r.StatusCode)
+		}
+		if !strings.HasPrefix(r.Header.Get("Cache-Control"), "private") {
+			t.Errorf("%s: a shared cache could keep it: %q", path, r.Header.Get("Cache-Control"))
 		}
 		if !strings.Contains(r.Header.Get("Content-Security-Policy"), "default-src 'self'") || r.Header.Get("X-Frame-Options") != "DENY" {
 			t.Errorf("%s: security headers missing: %v", path, r.Header)
