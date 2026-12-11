@@ -63,7 +63,7 @@ func groqClient(keyFile string) (*groq.Client, error) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: incident-agent serve | eval [flags] | record [flags] | version")
+		fmt.Fprintln(os.Stderr, "usage: incident-agent serve | eval [flags] | record [flags] | dashboard [-dry-run] | version")
 		os.Exit(2)
 	}
 	var err error
@@ -74,8 +74,8 @@ func main() {
 		err = recordCmd(os.Args[2:])
 	case "eval":
 		err = evalCmd(os.Args[2:])
-	case "status-push":
-		err = statusPushCmd(os.Args[2:])
+	case "dashboard":
+		err = dashboardCmd(os.Args[2:])
 	case "version":
 		fmt.Println(version, "prompt", analysis.PromptVersion)
 	default:
@@ -336,6 +336,9 @@ func serve() error {
 		if ap := oneTap(log, live, m, hc); ap != nil {
 			live.Buttons = approve.Buttons
 			approver = ap
+			m.SetOnly("incident_agent_one_tap_enabled", 1)
+		} else {
+			m.SetOnly("incident_agent_one_tap_enabled", 0)
 		}
 		pub = live
 	}
