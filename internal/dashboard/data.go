@@ -372,7 +372,8 @@ func seriesByEnv(ss []series) map[string][]Point {
 
 const (
 	rpsExpr = `sum by (namespace) (rate(http_requests_total{` + ns + `}[5m]))`
-	errExpr = `sum by (namespace) (rate(http_requests_total{` + ns + `,status=~"5.."}[5m])) / sum by (namespace) (rate(http_requests_total{` + ns + `}[5m]))`
+	// No 5xx at all means no 5xx series: count it as 0 so a clean service reads 0%, not "no data".
+	errExpr = `(sum by (namespace) (rate(http_requests_total{` + ns + `,status=~"5.."}[5m])) or 0 * sum by (namespace) (rate(http_requests_total{` + ns + `}[5m]))) / sum by (namespace) (rate(http_requests_total{` + ns + `}[5m]))`
 	p95Expr = `histogram_quantile(0.95, sum by (le, namespace) (rate(http_request_duration_seconds_bucket{` + ns + `}[5m])))`
 )
 
