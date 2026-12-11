@@ -229,3 +229,19 @@ func TestSnapshotFromPrometheus(t *testing.T) {
 		t.Fatalf("agent %+v", s.Agent)
 	}
 }
+
+func TestLogsAreTextOnlyBoundedAndNewestFirst(t *testing.T) {
+	loki := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		long := strings.Repeat("x", 400)
+		fmt.Fprintf(w, `{"status":"success","data":{"result":[{"stream":{"namespace":"podinfo-staging"},"values":[["1765458000000000000","level=error old"],["1765458060000000000","level=error \u001b[31mred\u001b[0m <script>x</script> %s"]]}]}}`, long)
+	}))
+	defer loki.Close()
+	b := &Builder{LokiURL: loki.URL, HC: loki.Client(), Now: func() time.Time { return t0 }}
+	l := b.logs(context.Background())
+	if len(l) != 2 || l[0].Env != "staging" || !strings.Contains(l[1].Line, "old") {
+		t.Fatalf("%+v", l)
+	}
+	if strings.ContainsRune(l[0].Line, 0x1b) || len([]rune(l[0].Line)) > maxLogLine+1 {
+		t.Fatalf("control characters or unbounded length: %q", l[0].Line)
+	}
+}
