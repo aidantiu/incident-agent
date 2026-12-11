@@ -1,0 +1,3 @@
+# Dashboard UI
+
+Static, dependency-free UI for `gitops.ymnwri.com` (plain HTML, CSS and JS, no build step, self-hosted fonts in `fonts/`, no inline script or style so it passes a `default-src 'self'` CSP), embedded by the Go server with `go:embed` and served at `/` (`index.html`) and `/static/*`; it polls `/api/snapshot` every 15 s and `r` refreshes now. To preview it without the server, serve a directory that maps `/` to `index.html`, `/static/` to this folder and `/api/snapshot` to a snapshot JSON (a few lines of `python3 http.server` subclass are enough), then open `http://localhost:8000/`. The fonts (Inter, Inter Tight, JetBrains Mono, latin subsets from Google Fonts) are licensed under the SIL Open Font License 1.1.
