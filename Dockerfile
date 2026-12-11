@@ -5,6 +5,8 @@ WORKDIR /src
 COPY go.mod ./
 COPY cmd ./cmd
 COPY internal ./internal
+# only the eval baseline is compiled in (shown by the dashboard); the eval cases stay out of the image
+COPY evals/embed.go evals/baseline.json ./evals/
 ARG REVISION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X main.version=${REVISION}" -o /out/incident-agent ./cmd/incident-agent
 
