@@ -10,10 +10,12 @@ import (
 // Live creates the issue, the revert PR and the Telegram message, in this order: Telegram last, so it can say whether a
 // PR exists. Failures are reported in the Telegram message and as errors, never silently.
 type Live struct {
-	GH   *GitHub
-	TG   *Telegram // nil: no Telegram message
-	Log  *slog.Logger
-	Done func(result string) // optional metrics hook: created, existing, failed
+	GH *GitHub
+	TG *Telegram // nil: no Telegram message
+	// Buttons, when set, adds Approve and Ignore buttons to the message of an incident with a revert PR (ADR-0023).
+	Buttons func(pr int) [][]Button
+	Log     *slog.Logger
+	Done    func(result string) // optional metrics hook: created, existing, failed
 }
 
 func (l Live) done(r string) {
@@ -46,7 +48,10 @@ func (l Live) Publish(ctx context.Context, o Output) error {
 		if prErr != nil {
 			note = "The revert pull request could not be created: " + prErr.Error()
 		} else {
-			note = fmt.Sprintf("Revert pull request: #%d (%s). It needs your approval; the incident agent never merges.", pr.Number, pr.URL)
+			note = fmt.Sprintf("Revert pull request: #%d (%s). It needs your approval; the incident agent never merges on its own.", pr.Number, pr.URL)
+			if l.Buttons != nil && l.TG != nil {
+				note += " You can also approve it with the button in the Telegram message: GitHub then merges it once every required check passes."
+			}
 		}
 		if err := l.GH.Comment(ctx, issue.Number, note); err != nil {
 			l.Log.Warn("could not comment on the issue", "error", err.Error())
@@ -60,7 +65,13 @@ func (l Live) Publish(ctx context.Context, o Output) error {
 	default:
 		text = strings.ReplaceAll(text, "{PR_URL}", pr.URL)
 	}
-	l.telegram(ctx, text)
+	if pr != nil && prErr == nil && l.Buttons != nil && l.TG != nil {
+		if _, err := l.TG.SendButtons(ctx, text, l.Buttons(pr.Number)); err != nil {
+			l.Log.Error("telegram message failed", "error", err.Error())
+		}
+	} else {
+		l.telegram(ctx, text)
+	}
 	if prErr != nil {
 		l.done("failed")
 		return fmt.Errorf("revert pr: %w", prErr)
