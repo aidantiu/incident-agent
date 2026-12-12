@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -102,7 +103,10 @@ func TestAccessAcceptsOnlyAValidTokenForTheOwner(t *testing.T) {
 	}
 }
 
-type fixed struct{ calls int }
+type fixed struct {
+	Source // tab methods unused here
+	calls  int
+}
 
 func (f *fixed) Snapshot(context.Context) Snapshot {
 	f.calls++
@@ -243,5 +247,85 @@ func TestLogsAreTextOnlyBoundedAndNewestFirst(t *testing.T) {
 	}
 	if strings.ContainsRune(l[0].Line, 0x1b) || len([]rune(l[0].Line)) > maxLogLine+1 {
 		t.Fatalf("control characters or unbounded length: %q", l[0].Line)
+	}
+}
+
+func TestLogQueryIsAllowListedAndEscaped(t *testing.T) {
+	ns := []string{"argocd", "podinfo-prod"}
+	for name, q := range map[string]LogQuery{
+		"unknown namespace":  {NS: "kube-system", Level: "any", Range: "1h"},
+		"selector injection": {NS: `argocd"} or {namespace=~".+`, Level: "any", Range: "1h"},
+		"bad level":          {NS: "argocd", Level: "debug", Range: "1h"},
+		"bad range":          {NS: "argocd", Level: "any", Range: "30d"},
+		"control characters": {NS: "argocd", Level: "any", Range: "1h", Q: "a\nb"},
+		"too long":           {NS: "argocd", Level: "any", Range: "1h", Q: strings.Repeat("a", 101)},
+	} {
+		var bad *BadQuery
+		if err := q.validate(ns); !errors.As(err, &bad) {
+			t.Errorf("%s: accepted (%v)", name, err)
+		}
+	}
+	q := LogQuery{NS: "podinfo-prod", Level: "error", Range: "15m", Q: `x" |~ ".*`}
+	if err := q.validate(ns); err != nil {
+		t.Fatal(err)
+	}
+	got := q.logql()
+	if !strings.HasPrefix(got, `{namespace="podinfo-prod"} |~ "(?i)`) || !strings.HasSuffix(got, ` |= "x\" |~ \".*"`) {
+		t.Fatalf("search text not kept as one literal: %s", got)
+	}
+}
+
+func TestSSHLinesParse(t *testing.T) {
+	for line, want := range map[string]SSHEvent{
+		"Accepted publickey for pi from 100.114.166.18 port 53909 ssh2: ED25519 SHA256:x": {Result: "accepted", User: "pi", From: "100.114.166.18", Method: "publickey"},
+		"Failed password for invalid user admin from 203.0.113.9 port 4242 ssh2":          {Result: "failed", User: "admin", From: "203.0.113.9", Method: "password"},
+		"Failed password for root from 203.0.113.9 port 4243 ssh2":                        {Result: "failed", User: "root", From: "203.0.113.9", Method: "password"},
+		"Invalid user oracle from 198.51.100.7 port 5000":                                 {Result: "invalid", User: "oracle", From: "198.51.100.7"},
+	} {
+		got, ok := parseSSH("t", line)
+		want.At = "t"
+		if !ok || got != want {
+			t.Errorf("%q: got %+v", line, got)
+		}
+	}
+	if _, ok := parseSSH("t", "pam_unix(sshd:session): session opened for user pi"); ok {
+		t.Error("session line counted as a login")
+	}
+}
+
+func TestLocalPreviewOnlyForLoopback(t *testing.T) {
+	for addr, want := range map[string]bool{"127.0.0.1:5000": true, "[::1]:5000": true, "10.42.0.7:5000": false, "100.90.142.25:1": false, "garbage": false} {
+		if loopback(addr) != want {
+			t.Errorf("%s: want %v", addr, want)
+		}
+	}
+}
+
+func TestCleanLineStripsTerminalSequences(t *testing.T) {
+	in := "\x1b[90m2026-12-11T15:28:33Z\x1b[0m \x1b[34mTRC\x1b[0m \x1b[1mtracker.go:101\x1b[0m\x1b[36m >\x1b[0m admission\x07"
+	if got := cleanLine(in, 1000); got != "2026-12-11T15:28:33Z TRC tracker.go:101 > admission" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestCIKeepsLastGoodRunsWhenGitHubFails(t *testing.T) {
+	up := true
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !up {
+			w.WriteHeader(http.StatusForbidden) // rate limited
+			return
+		}
+		fmt.Fprint(w, `{"workflow_runs":[{"name":"ci","event":"push","status":"completed","conclusion":"success","created_at":"2026-12-11T10:00:00Z","html_url":"https://github.com/a/b/actions/runs/1","head_branch":"main"}]}`)
+	}))
+	defer gh.Close()
+	g := &GitHub{BaseURL: gh.URL, Repos: []string{"a/b"}, HC: gh.Client(), TTL: time.Nanosecond}
+	if runs, err := g.Runs(context.Background()); err != nil || len(runs) != 1 {
+		t.Fatal(runs, err)
+	}
+	up = false
+	time.Sleep(time.Millisecond)
+	runs, err := g.Runs(context.Background())
+	if err == nil || len(runs) != 1 || runs[0].Conclusion != "success" {
+		t.Fatalf("lost the last good runs on a failed refresh: %v %v", runs, err)
 	}
 }

@@ -27,6 +27,7 @@ type Snapshot struct {
 	Agent       Agent     `json:"agent"`
 	Evals       *Evals    `json:"evals"`
 	Logs        []LogLine `json:"logs"` // latest error-level lines, podinfo staging and prod, last hour; null when Loki fails
+	Checks      []Check   `json:"checks"`
 	Errors      []string  `json:"errors"`
 }
 
@@ -126,10 +127,17 @@ type Builder struct {
 	HC       *http.Client
 	Now      func() time.Time
 	NodeName string
-	Evals    *Evals // from the embedded evals/baseline.json
+	Evals    *Evals  // from the embedded evals/baseline.json
+	CI       *GitHub // latest workflow runs of the public repositories; nil: no CI checks
 
 	mu   sync.Mutex
 	errs []string
+}
+
+// fork returns a fresh Builder with the same configuration and its own error list: every request builds on its own
+// fork, so parallel requests never share (or race on) collected errors.
+func (b *Builder) fork() *Builder {
+	return &Builder{BaseURL: b.BaseURL, LokiURL: b.LokiURL, HC: b.HC, Now: b.Now, NodeName: b.NodeName, Evals: b.Evals, CI: b.CI}
 }
 
 type sample struct {
@@ -153,7 +161,7 @@ func (b *Builder) fail(what string, err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if len(b.errs) < 10 {
-		b.errs = append(b.errs, fmt.Sprintf("prometheus: %s: %v", what, err))
+		b.errs = append(b.errs, fmt.Sprintf("%s: %v", what, err))
 	}
 }
 
@@ -197,7 +205,7 @@ func (b *Builder) vec(ctx context.Context, name, expr string) []sample {
 		if err == nil {
 			err = fmt.Errorf("bad response")
 		}
-		b.fail(name, err)
+		b.fail("prometheus: "+name, err)
 		return nil
 	}
 	out := make([]sample, 0, len(r.Data.Result))
@@ -227,7 +235,7 @@ func (b *Builder) rng(ctx context.Context, name, expr string, dec int) []series 
 		if err == nil {
 			err = fmt.Errorf("bad response")
 		}
-		b.fail(name, err)
+		b.fail("prometheus: "+name, err)
 		return nil
 	}
 	out := make([]series, 0, len(r.Data.Result))
@@ -288,10 +296,9 @@ func pct(v *float64) *float64 {
 
 // Snapshot builds the snapshot. Each part runs in parallel and degrades to null on its own.
 func (b *Builder) Snapshot(ctx context.Context) Snapshot {
-	b.mu.Lock()
-	b.errs = nil
-	b.mu.Unlock()
+	b = b.fork()
 	s := Snapshot{GeneratedAt: b.now().UTC().Format(time.RFC3339), Evals: b.Evals}
+	var ci []CIRun
 	var wg sync.WaitGroup
 	run := func(f func()) { wg.Add(1); go func() { defer wg.Done(); f() }() }
 	run(func() { s.Node = b.node(ctx) })
@@ -300,10 +307,10 @@ func (b *Builder) Snapshot(ctx context.Context) Snapshot {
 	run(func() { s.Alerts = b.alerts(ctx) })
 	run(func() { s.Agent = b.agent(ctx) })
 	run(func() { s.Logs = b.logs(ctx) })
+	run(func() { ci = b.ciRuns(ctx) })
 	wg.Wait()
-	b.mu.Lock()
-	s.Errors = append([]string{}, b.errs...)
-	b.mu.Unlock()
+	s.Checks = b.Checks(ctx, s, ci)
+	s.Errors = b.errors()
 	return s
 }
 

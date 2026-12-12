@@ -6,31 +6,64 @@
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <title>gitops.ymnwri.com</title>
-<link rel="icon" href="/static/monogram.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="/static/monogram.svg?v=7" type="image/svg+xml">
 <link rel="preload" href="/static/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=3">
-<script src="/static/app.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=7">
+<script src="/static/app.js?v=7" defer></script>
 </head>
 <body>
 
 <header class="bar">
   <div class="brand">
-    <img class="logo" src="/static/monogram.svg?v=3" alt="" width="20" height="23">
+    <img class="logo" src="/static/monogram.svg?v=7" alt="" width="20" height="23">
     <h1>gitops.ymnwri.com</h1>
+  </div>
+  <div class="node-id" title="Node">
+    <span class="dot" id="node-dot" data-s="off"></span>
+    <span class="meta" id="node-name">—</span>
+  </div>
+  <div class="picker" id="env-picker">
+    <button type="button" class="picker-btn" id="env-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="env-list" aria-label="Environment">
+      <i class="dot" data-s="off"></i><span id="env-cur">Staging</span>
+      <svg class="chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <ul class="picker-list" id="env-list" role="listbox" aria-label="Environment" tabindex="-1" hidden>
+      <li role="option" id="env-opt-staging" data-env="staging"><i class="dot" data-s="off"></i><span>Staging</span><span class="ph-t"></span></li>
+      <li role="option" id="env-opt-prod" data-env="prod"><i class="dot" data-s="off"></i><span>Prod</span><span class="ph-t"></span></li>
+    </ul>
   </div>
   <div class="bar-right">
     <div class="live" id="live" data-state="connecting">
       <span class="dot" id="live-dot"></span>
-      <span class="meta" id="live-label" hidden></span>
-      <span class="age"><span class="pre" id="live-pre">updated </span><span id="live-age">connecting</span></span>
+      <span class="meta" id="live-label">Connecting</span>
+      <span class="age" id="live-age"></span>
     </div>
-    <button class="btn" id="refresh" type="button" aria-label="Refresh now" aria-keyshortcuts="r" data-tip="Refresh (R)">
+    <div class="clocks">
+      <div class="clock"><span class="meta">UTC</span><span class="clock-v" id="clock-utc">--:--:--</span></div>
+      <div class="clock"><span class="meta">MNL</span><span class="clock-v" id="clock-mnl">--:--:--</span></div>
+    </div>
+    <button class="btn" id="refresh" type="button" aria-label="Refresh now" aria-keyshortcuts="r">
       <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      <kbd>R</kbd>
     </button>
   </div>
 </header>
+
+<div class="subbar">
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#overview" data-tab="overview" aria-keyshortcuts="1"><kbd>1</kbd>Overview</a>
+    <a href="#cluster" data-tab="cluster" aria-keyshortcuts="2"><kbd>2</kbd>Cluster</a>
+    <a href="#delivery" data-tab="delivery" aria-keyshortcuts="3"><kbd>3</kbd>Delivery</a>
+    <a href="#service" data-tab="service" aria-keyshortcuts="4"><kbd>4</kbd>Service</a>
+    <a href="#logs" data-tab="logs" aria-keyshortcuts="5"><kbd>5</kbd>Logs</a>
+    <a href="#security" data-tab="security" aria-keyshortcuts="6"><kbd>6</kbd>Security</a>
+    <a href="#agent" data-tab="agent" aria-keyshortcuts="7"><kbd>7</kbd>Agent</a>
+    <a href="#checks" data-tab="checks" aria-keyshortcuts="8"><kbd>8</kbd>Checks<span class="badge" id="badge-checks" hidden></span></a>
+  </nav>
+  <div class="strip" id="strip" role="group" aria-label="Checks summary"><span class="strip-t muted">—</span></div>
+</div>
 
 <div class="banner" id="banner" role="alert" hidden>
   <span class="dot" id="banner-dot"></span>
@@ -38,99 +71,331 @@
   <button class="btn btn-text" id="banner-reload" type="button" hidden>Reload</button>
 </div>
 
-<main class="grid" id="grid" aria-busy="true">
+<div class="vnote" id="vnote" hidden></div>
 
-  <section class="tile t-traffic" aria-label="Traffic">
-    <header class="th">
-      <h2 class="meta">Traffic · 6h</h2>
-      <div class="seg" role="group" aria-label="Metric">
-        <button type="button" data-m="rps" aria-pressed="true">Req</button>
-        <button type="button" data-m="err" aria-pressed="false">5xx</button>
-        <button type="button" data-m="p95" aria-pressed="false">p95</button>
-      </div>
+<main id="main">
+
+<!-- ============ 1 Overview ============ -->
+<div class="view v-overview" id="v-overview" data-tab="overview" hidden>
+
+  <section class="panel p-node" aria-labelledby="h-node">
+    <header class="ph">
+      <h2 class="meta" id="h-node">Node</h2>
+      <span class="ph-r"><span class="pill" id="node-ready" data-tone="off">—</span></span>
     </header>
-    <div class="legend">
-      <div class="lg" id="lg-staging" data-e="staging"><span class="meta"><i class="dot" data-e="staging"></i>Staging</span><span class="val hero">—</span></div>
-      <div class="lg" id="lg-prod" data-e="prod"><span class="meta"><i class="dot" data-e="prod"></i>Prod</span><span class="val hero">—</span></div>
-    </div>
-    <div class="chart" id="chart" data-tip-self></div>
-  </section>
-
-  <section class="tile t-node" id="t-node" aria-label="Node">
-    <header class="th"><h2 class="meta">Node</h2><span class="dot" id="node-dot" data-s="off"></span></header>
-    <div class="node-b">
-      <div class="ring" id="r-mem" role="img" aria-label="Memory">
-        <div class="ring-v"><div class="val xl" id="n-mem">—</div><div class="meta">Mem</div></div>
+    <div class="pb node-b">
+      <div class="gauges">
+        <div class="gauge">
+          <div class="meta">CPU</div>
+          <div class="val xl" id="n-cpu">—</div>
+          <div class="bar-track" id="n-cpu-bar"><i></i></div>
+          <div class="sub" id="n-cpu-sub">&nbsp;</div>
+        </div>
+        <div class="gauge">
+          <div class="meta">Memory</div>
+          <div class="val xl" id="n-mem">—</div>
+          <div class="bar-track" id="n-mem-bar"><i></i><b class="mark" id="n-mem-mark" hidden></b></div>
+          <div class="sub" id="n-mem-sub">&nbsp;</div>
+        </div>
+        <div class="gauge">
+          <div class="meta">Disk</div>
+          <div class="val xl" id="n-disk">—</div>
+          <div class="bar-track" id="n-disk-bar"><i></i></div>
+          <div class="sub" id="n-disk-sub">&nbsp;</div>
+        </div>
       </div>
-      <div class="node-r">
-        <div class="meta">CPU</div>
-        <div class="val hero" id="n-cpu">—</div>
-        <div class="line" id="n-line">—</div>
+      <div class="sparks">
+        <div class="sp">
+          <div class="sp-h"><span class="meta">CPU · 6h</span><span class="sp-v" id="sp-cpu-v">—</span></div>
+          <div class="spark" id="sp-cpu"></div>
+        </div>
+        <div class="sp">
+          <div class="sp-h"><span class="meta">Memory · 6h</span><span class="sp-v" id="sp-mem-v">—</span></div>
+          <div class="spark" id="sp-mem"></div>
+        </div>
       </div>
+      <dl class="facts">
+        <div><dt class="meta">Temp</dt><dd id="n-temp">—</dd></div>
+        <div><dt class="meta">Uptime</dt><dd id="n-uptime">—</dd></div>
+        <div><dt class="meta">Pods running</dt><dd id="n-pods">—</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="tile t-evals" id="t-evals" aria-label="Evals">
-    <header class="th"><h2 class="meta">Evals</h2></header>
-    <div class="ev-b">
-      <div class="ev"><div class="ring" id="r-top1" role="img" aria-label="Strict top-1"><div class="ring-v"><div class="val md" id="ev-top1">—</div></div></div><span class="meta">Top-1</span></div>
-      <div class="ev"><div class="ring" id="r-cit" role="img" aria-label="Verified citations"><div class="ring-v"><div class="val md" id="ev-cit">—</div></div></div><span class="meta">Cites</span></div>
+  <section class="panel p-env env" id="env-panel" data-env="staging" aria-labelledby="h-env"></section>
+
+  <section class="panel p-apps" aria-labelledby="h-apps">
+    <header class="ph">
+      <h2 class="meta" id="h-apps">Argo CD apps</h2>
+      <span class="ph-r"><span class="pill" id="apps-sum" data-tone="off">—</span></span>
+    </header>
+    <div class="pb pb-flush">
+      <div class="apps-head meta" aria-hidden="true"><span>Application</span><span>Sync</span><span>Health</span></div>
+      <ul class="apps" id="apps"><li class="empty">—</li></ul>
     </div>
   </section>
 
-  <section class="tile t-staging env" id="env-staging" data-env="staging" aria-label="Staging"></section>
-  <section class="tile t-prod env" id="env-prod" data-env="prod" aria-label="Prod"></section>
-
-  <section class="tile t-apps" id="t-apps" aria-label="Argo CD apps">
-    <header class="th"><h2 class="meta">Apps</h2><span class="line changed" id="apps-changed" hidden></span></header>
-    <div class="val hero" id="apps-big">—</div>
-    <div class="matrix" id="matrix"></div>
-  </section>
-
-  <section class="tile t-alerts" id="t-alerts" aria-label="Alerts">
-    <header class="th"><h2 class="meta">Alerts</h2></header>
-    <div class="val hero" id="al-big">—</div>
-    <ul class="chips" id="al-chips"></ul>
-  </section>
-
-  <section class="tile t-agent" id="t-agent" aria-label="Incident agent">
-    <header class="th"><h2 class="meta">Incident agent</h2><span class="dot" id="ag-dot" data-s="off"></span></header>
-    <div class="ag-row">
-      <div class="ag-n"><div class="val hero" id="ag-analysed">—</div><div class="meta">Analysed</div></div>
-      <span class="pill" id="ag-onetap" data-tone="off">—</span>
+  <section class="panel p-alerts" aria-labelledby="h-alerts">
+    <header class="ph">
+      <h2 class="meta" id="h-alerts">Alerts</h2>
+      <span class="ph-r"><span class="pill" id="alerts-sum" data-tone="off">—</span></span>
+    </header>
+    <div class="pb pb-flush">
+      <table class="tbl alerts" id="alerts-table">
+        <thead>
+          <tr><th scope="col">Sev</th><th scope="col">Alert</th><th scope="col">Namespace</th><th scope="col" class="r">Since</th><th scope="col" class="r">×</th></tr>
+        </thead>
+        <tbody id="alerts"></tbody>
+      </table>
+      <p class="empty" id="alerts-empty" hidden></p>
     </div>
-    <div class="line" id="ag-last">—</div>
   </section>
 
-  <section class="tile t-logs" id="t-logs" aria-label="Error logs">
-    <header class="th"><h2 class="meta">Errors · 1h</h2><span class="meta num" id="lg-count"></span></header>
-    <ul class="logs" id="logs"><li class="empty">—</li></ul>
+  <section class="panel p-evals" aria-labelledby="h-evals">
+    <header class="ph">
+      <h2 class="meta" id="h-evals">Evals</h2>
+      <span class="ph-r"><span class="meta muted" id="ev-date">—</span></span>
+    </header>
+    <div class="pb evals-b" id="evals-ov"></div>
   </section>
+
+  <section class="panel p-agent" aria-labelledby="h-agent">
+    <header class="ph">
+      <h2 class="meta" id="h-agent">Incident agent</h2>
+      <span class="ph-r"><span class="dot" id="ag-dot" data-s="off"></span><span class="meta" id="ag-state">—</span></span>
+    </header>
+    <div class="pb agent-b" id="agent-ov"></div>
+  </section>
+</div>
+
+<!-- ============ 2 Cluster ============ -->
+<div class="view v-cluster" id="v-cluster" data-tab="cluster" hidden>
+  <div class="chart-grid" id="cl-charts"></div>
+  <div class="split">
+    <section class="panel" aria-labelledby="h-pods">
+      <header class="ph">
+        <h2 class="meta" id="h-pods">Pods</h2>
+        <span class="ph-r">
+          <input class="field" id="pod-filter" type="search" placeholder="Filter pods" aria-label="Filter pods" autocomplete="off" spellcheck="false">
+          <span class="pill" id="pods-sum" data-tone="off">—</span>
+        </span>
+      </header>
+      <div class="pb pb-flush tscroll tall">
+        <table class="tbl">
+          <thead><tr><th scope="col">Namespace</th><th scope="col">Pod</th><th scope="col">Phase</th><th scope="col">Ready</th><th scope="col" class="r">Restarts</th><th scope="col">Last terminated</th></tr></thead>
+          <tbody id="pods"></tbody>
+        </table>
+        <p class="empty" id="pods-empty" hidden></p>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-targets">
+      <header class="ph">
+        <h2 class="meta" id="h-targets">Scrape targets</h2>
+        <span class="ph-r"><span class="pill" id="targets-sum" data-tone="off">—</span></span>
+      </header>
+      <div class="pb pb-flush tscroll tall">
+        <table class="tbl">
+          <thead><tr><th scope="col">Job</th><th scope="col" class="r">State</th></tr></thead>
+          <tbody id="targets"></tbody>
+        </table>
+        <p class="empty" id="targets-empty" hidden></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ 3 Delivery ============ -->
+<div class="view v-delivery" id="v-delivery" data-tab="delivery" hidden>
+  <section class="panel" aria-labelledby="h-dapps">
+    <header class="ph">
+      <h2 class="meta" id="h-dapps">Argo CD applications</h2>
+      <span class="ph-r"><span class="pill" id="dapps-sum" data-tone="off">—</span></span>
+    </header>
+    <div class="pb pb-flush tscroll">
+      <table class="tbl">
+        <thead><tr><th scope="col">Application</th><th scope="col">Sync</th><th scope="col">Health</th><th scope="col" class="r">Syncs 24 h</th></tr></thead>
+        <tbody id="dapps"></tbody>
+      </table>
+      <p class="empty" id="dapps-empty" hidden></p>
+    </div>
+  </section>
+  <div class="stack">
+    <section class="panel" aria-labelledby="h-roll">
+      <header class="ph"><h2 class="meta" id="h-roll">Rollouts</h2></header>
+      <div class="pb roll-b" id="rollouts"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-sync">
+      <header class="ph">
+        <h2 class="meta" id="h-sync">Sync events · 24 h</h2>
+        <span class="ph-r"><span class="meta muted" id="sync-total">—</span></span>
+      </header>
+      <div class="pb pb-flush tscroll" id="syncs"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ 4 Service ============ -->
+<div class="view v-service" id="v-service" data-tab="service" hidden>
+  <div class="svc-cols" id="svc-cols"></div>
+</div>
+
+<!-- ============ 5 Logs ============ -->
+<div class="view v-logs" id="v-logs" data-tab="logs" hidden>
+  <section class="panel p-controls" aria-label="Log filters">
+    <form class="controls" id="log-form" autocomplete="off">
+      <label class="ctl"><span class="meta">Namespace</span>
+        <select class="field" id="log-ns"><option value="all">All namespaces</option></select></label>
+      <label class="ctl"><span class="meta">Level</span>
+        <select class="field" id="log-level"><option value="any">Any</option><option value="error">Error</option><option value="warn">Warn</option></select></label>
+      <label class="ctl ctl-q"><span class="meta">Search</span>
+        <input class="field" id="log-q" type="search" placeholder="Plain text, not a regex" maxlength="200" spellcheck="false"></label>
+      <label class="ctl"><span class="meta">Range</span>
+        <select class="field" id="log-range"><option value="15m">15 min</option><option value="1h" selected>1 hour</option><option value="6h">6 hours</option><option value="24h">24 hours</option></select></label>
+      <label class="ctl ctl-auto"><span class="meta">Auto 15 s</span>
+        <input id="log-auto" type="checkbox" role="switch"><span class="switch" aria-hidden="true"></span></label>
+    </form>
+  </section>
+  <section class="panel p-logs" aria-labelledby="h-logs">
+    <header class="ph">
+      <h2 class="meta" id="h-logs">Log lines</h2>
+      <span class="ph-r"><span class="meta muted" id="log-meta">—</span></span>
+    </header>
+    <div class="pb pb-flush logview" id="log-view"><p class="empty">—</p></div>
+  </section>
+</div>
+
+<!-- ============ 6 Security ============ -->
+<div class="view v-security" id="v-security" data-tab="security" hidden>
+  <div class="tiles">
+    <section class="panel tile" aria-label="SSH logins accepted 24 hours"><span class="meta">SSH accepted · 24 h</span><span class="val lg" id="sc-a24">—</span></section>
+    <section class="panel tile" aria-label="SSH logins failed 24 hours"><span class="meta">SSH failed · 24 h</span><span class="val lg" id="sc-f24">—</span></section>
+    <section class="panel tile" aria-label="SSH logins accepted 7 days"><span class="meta">SSH accepted · 7 d</span><span class="val lg" id="sc-a7">—</span></section>
+    <section class="panel tile" aria-label="SSH logins failed 7 days"><span class="meta">SSH failed · 7 d</span><span class="val lg" id="sc-f7">—</span></section>
+    <section class="panel tile tile-note" aria-label="Image policy">
+      <span class="meta"><i class="dot" data-s="ok"></i>Image policy</span>
+      <span class="note-t">Only signed images can run.</span>
+    </section>
+  </div>
+  <section class="panel" aria-labelledby="h-ssh">
+    <header class="ph"><h2 class="meta" id="h-ssh">SSH logins</h2><span class="ph-r"><span class="meta muted" id="ssh-meta">—</span></span></header>
+    <div class="pb pb-flush tscroll">
+      <table class="tbl">
+        <thead><tr><th scope="col">Time</th><th scope="col">Result</th><th scope="col">User</th><th scope="col">From</th><th scope="col">Method</th></tr></thead>
+        <tbody id="ssh"></tbody>
+      </table>
+      <p class="empty" id="ssh-empty" hidden></p>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="h-den">
+    <header class="ph"><h2 class="meta" id="h-den">Kyverno admission denials · 7 d</h2><span class="ph-r"><span class="pill" id="den-sum" data-tone="off">—</span></span></header>
+    <div class="pb pb-flush tscroll">
+      <table class="tbl">
+        <thead><tr><th scope="col">Time</th><th scope="col">Policy</th><th scope="col">Resource</th><th scope="col">Message</th></tr></thead>
+        <tbody id="den"></tbody>
+      </table>
+      <p class="empty" id="den-empty" hidden></p>
+    </div>
+  </section>
+</div>
+
+<!-- ============ 7 Agent & Evals ============ -->
+<div class="view v-agent" id="v-agent" data-tab="agent" hidden>
+  <section class="panel" aria-labelledby="h-agent2">
+    <header class="ph">
+      <h2 class="meta" id="h-agent2">Incident agent</h2>
+      <span class="ph-r"><span class="dot" id="ag2-dot" data-s="off"></span><span class="meta" id="ag2-state">—</span></span>
+    </header>
+    <div class="pb agent-b" id="agent-full"></div>
+  </section>
+  <section class="panel" aria-labelledby="h-evals2">
+    <header class="ph">
+      <h2 class="meta" id="h-evals2">Evals</h2>
+      <span class="ph-r"><span class="meta muted" id="ev2-date">—</span></span>
+    </header>
+    <div class="pb evals-b" id="evals-full"></div>
+  </section>
+  <section class="panel span-all" aria-labelledby="h-ci">
+    <header class="ph"><h2 class="meta" id="h-ci">CI runs · public repos</h2><span class="ph-r"><span class="pill" id="ci-sum" data-tone="off">—</span></span></header>
+    <div class="pb pb-flush tscroll">
+      <table class="tbl">
+        <thead><tr><th scope="col">Repository</th><th scope="col">Workflow</th><th scope="col">Result</th><th scope="col">When</th><th scope="col" class="r">Run</th></tr></thead>
+        <tbody id="ci"></tbody>
+      </table>
+      <p class="empty" id="ci-empty" hidden></p>
+    </div>
+  </section>
+</div>
+
+<!-- ============ 8 Checks ============ -->
+<div class="view v-checks" id="v-checks" data-tab="checks" hidden>
+  <section class="panel" aria-labelledby="h-checks">
+    <header class="ph">
+      <h2 class="meta" id="h-checks">Every check</h2>
+      <span class="ph-r" id="checks-sum"></span>
+    </header>
+    <div class="pb pb-flush tscroll">
+      <table class="tbl">
+        <thead><tr><th scope="col">Status</th><th scope="col">Check</th><th scope="col">Detail</th><th scope="col">Last ok</th><th scope="col" class="r">Where</th></tr></thead>
+        <tbody id="checks"></tbody>
+      </table>
+      <p class="empty" id="checks-empty" hidden></p>
+    </div>
+  </section>
+</div>
 
 </main>
 
 <footer class="foot">
-  <div class="foot-l" id="errors" data-tip=""><span class="dot" id="err-dot" data-s="off"></span><span id="err-text">—</span></div>
-  <div class="foot-r meta"><span id="clock-utc">--:-- UTC</span><span class="sep" aria-hidden="true">·</span><span id="clock-mnl">--:-- MNL</span></div>
+  <div class="foot-l" id="errors"><span class="dot" id="err-dot" data-s="off"></span><span id="err-text">Collector errors —</span></div>
+  <div class="foot-r meta"><span id="foot-gen"></span><span class="sep" aria-hidden="true">·</span><span><kbd>1</kbd>–<kbd>8</kbd> tabs</span><span class="sep" aria-hidden="true">·</span><span><kbd>R</kbd> refresh</span></div>
 </footer>
 
 <div class="tip" id="tip" hidden></div>
 <div class="sr-only" id="sr-status" aria-live="polite"></div>
 
 <template id="tpl-env">
-  <header class="th">
-    <h2 class="meta" data-f="name"></h2>
-    <span class="phase"><i class="dot" data-f="dot" data-s="off"></i><span class="meta" data-f="phase">—</span></span>
+  <header class="ph">
+    <h2 class="meta" id="h-env"><span class="dot" data-f="dot" data-s="off"></span> <span data-f="name"></span></h2>
+    <span class="ph-r"><span class="pill" data-f="phase" data-tone="off">—</span></span>
   </header>
-  <div class="env-b">
-    <div class="ring" data-f="ring" role="img" aria-label="SLO budget left">
-      <div class="ring-v"><div class="val xl" data-f="slo">—</div><div class="meta">SLO</div></div>
+  <div class="pb env-b">
+    <div class="env-meta">
+      <span class="meta">Image</span><code class="image" data-f="image">—</code>
+      <span class="meta">Canary</span><span class="num" data-f="canary">—</span>
     </div>
-    <div class="env-r">
-      <code class="chip" data-f="image">—</code>
-      <div class="line" data-f="line">—</div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="m-l"><div class="meta">Requests</div><div class="val lg" data-f="rps">—</div></div>
+        <div class="spark" data-f="sp-rps"></div>
+      </div>
+      <div class="metric">
+        <div class="m-l"><div class="meta">5xx ratio</div><div class="val lg" data-f="err">—</div></div>
+        <div class="spark" data-f="sp-err"></div>
+      </div>
+      <div class="metric">
+        <div class="m-l"><div class="meta">p95 latency</div><div class="val lg" data-f="p95">—</div></div>
+        <div class="spark" data-f="sp-p95"></div>
+      </div>
+    </div>
+    <div class="slo">
+      <div class="slo-h"><span class="meta">SLO budget left</span><span class="val md" data-f="slo">—</span></div>
+      <div class="bar-track" data-f="slo-bar"><i></i></div>
     </div>
   </div>
+</template>
+
+<template id="tpl-svc">
+  <header class="svc-h">
+    <h2 class="meta"><span class="dot" data-f="dot" data-s="off"></span> <span data-f="name"></span></h2>
+  </header>
+  <div class="svc-stats">
+    <div class="panel stat"><span class="meta">Requests</span><span class="val lg" data-f="rps">—</span></div>
+    <div class="panel stat"><span class="meta">5xx ratio</span><span class="val lg" data-f="err">—</span></div>
+    <div class="panel stat"><span class="meta">p95 latency</span><span class="val lg" data-f="p95">—</span></div>
+    <div class="panel stat"><span class="meta">SLO left</span><span class="val lg" data-f="slo">—</span><div class="bar-track" data-f="slo-bar"><i></i></div></div>
+    <div class="panel stat"><span class="meta">Burn · 1 h</span><span class="val lg" data-f="burn">—</span><span class="sub" data-f="burn-sub">&nbsp;</span></div>
+  </div>
+  <div class="svc-charts" data-f="charts"></div>
 </template>
 
 </body>

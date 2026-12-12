@@ -23,12 +23,15 @@ import (
 func dashboardCmd(args []string) error {
 	fs := flag.NewFlagSet("dashboard", flag.ContinueOnError)
 	dry := fs.Bool("dry-run", false, "print one snapshot as JSON and exit")
+	local := fs.Int("local", 0, "preview on http://127.0.0.1:<port> without Cloudflare Access (loopback only; for the owner's machine)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	b := &dashboard.Builder{BaseURL: env("PROMETHEUS_URL", "http://kube-prometheus-stack-prometheus.monitoring.svc:9090"),
-		HC: &http.Client{Timeout: 15 * time.Second}, LokiURL: env("LOKI_URL", "http://loki.monitoring.svc:3100"), NodeName: env("NODE_LABEL", "ymnwri-pi"), Evals: baseline()}
+		HC: &http.Client{Timeout: 15 * time.Second}, LokiURL: env("LOKI_URL", "http://loki.monitoring.svc:3100"), NodeName: env("NODE_LABEL", "ymnwri-pi"), Evals: baseline(),
+		CI: &dashboard.GitHub{BaseURL: env("GITHUB_API_URL", "https://api.github.com"), Repos: []string{"aidantiu/incident-agent", "aidantiu/podinfo"},
+			HC: &http.Client{Timeout: 10 * time.Second}}}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if *dry {
@@ -41,11 +44,17 @@ func dashboardCmd(args []string) error {
 		}
 	}
 	acc := &dashboard.Access{TeamDomain: os.Getenv("ACCESS_TEAM_DOMAIN"), AUD: os.Getenv("ACCESS_AUD"), Emails: emails}
-	if !acc.Configured() {
+	if !acc.Configured() && *local == 0 {
 		log.Warn("Cloudflare Access is not configured: every request is refused until ACCESS_TEAM_DOMAIN, ACCESS_AUD and ACCESS_EMAILS are set")
 	}
 	srv := &dashboard.Server{Data: b, Access: acc, Log: log}
-	hs := &http.Server{Addr: env("LISTEN", ":8080"), Handler: srv.Mux(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second}
+	addr := env("LISTEN", ":8080")
+	if *local > 0 {
+		// Preview: no Access check, so bind to loopback only (the server also refuses non-loopback clients).
+		srv.Local, addr = true, fmt.Sprintf("127.0.0.1:%d", *local)
+		log.Warn("LOCAL PREVIEW: Cloudflare Access is skipped for loopback clients", "url", "http://"+addr)
+	}
+	hs := &http.Server{Addr: addr, Handler: srv.Mux(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second}
 	go func() {
 		<-ctx.Done()
 		sc, c := context.WithTimeout(context.Background(), 5*time.Second)
