@@ -242,3 +242,13 @@ func TestLastIncidentGaugeKeepsOnlyTheLatestSeries(t *testing.T) {
 		t.Fatalf("want exactly the degraded series:\n%s", out)
 	}
 }
+
+func TestConfidenceCappedWithoutUsableEvidence(t *testing.T) {
+	a := &fakeAnalyzer{ans: analysis.Answer{RootCause: "bad_release_errors", Confidence: "high", Summary: "x", Action: "investigate",
+		Evidence: []analysis.Citation{{ID: "E1", Quote: "PodinfoRolloutAborted"}}}}
+	p, _ := setup(a)
+	r, err := p.Handle(context.Background(), trig("slo"))
+	if err != nil || r.Answer == nil || r.Answer.Confidence != "low" {
+		t.Fatalf("%+v %v %v", r.Answer, err, r.Notes)
+	}
+}

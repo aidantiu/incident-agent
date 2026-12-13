@@ -1,0 +1,80 @@
+{
+ "id": "fresh-control-config-04",
+ "description": "A values change references a missing ConfigMap; new pods fail with CreateContainerConfigError; metrics failed",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "control",
+  "sparse"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-prod",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: query failed\nrequests per second by pod: query failed\np95 latency seconds by pod: query failed\ncontainer restarts by pod: query failed\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "651f9411 2026-12-11T08:40:00Z ymnw.r: \"podinfo: prod set PODINFO_UI_COLOR from a ConfigMap\" -> sha-6a3a5d4d@sha256:6a3a5d4df93ad7461b52e8c83a4f3f99dc17bccd6553fc1ab0235b59f13f2054\ne0927fbc 2026-12-04T09:11:00Z ymnw.r: \"podinfo: prod sha-ad596f23\" -> sha-ad596f23@sha256:ad596f2385d9e9d8d096d606acc1356c1121a8a10184bb7c8024869331a43a19\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-prod",
+   "text": "2026-12-11T08:42:00Z Failed Pod/podinfo-prod-7e8f9a1b23-c7c7c: Error: configmap \"podinfo-ui\" not found\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-prod",
+   "text": "pod podinfo-prod-7e8f9a1b23-c7c7c: phase Pending\n  container podinfo ready=false restarts=0 waiting=CreateContainerConfigError (configmap \"podinfo-ui\" not found)\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "651f9411b4a20a35ce224453383ace4991284e94",
+   "title": "podinfo: prod set PODINFO_UI_COLOR from a ConfigMap",
+   "author": "ymnw.r",
+   "date": "2026-12-11T08:40:00Z",
+   "tag": "sha-6a3a5d4d@sha256:6a3a5d4df93ad7461b52e8c83a4f3f99dc17bccd6553fc1ab0235b59f13f2054"
+  },
+  {
+   "sha": "e0927fbc873756bbea6e625c715d2409a315ab07",
+   "title": "podinfo: prod sha-ad596f23",
+   "author": "ymnw.r",
+   "date": "2026-12-04T09:11:00Z",
+   "tag": "sha-ad596f23@sha256:ad596f2385d9e9d8d096d606acc1356c1121a8a10184bb7c8024869331a43a19"
+  }
+ ],
+ "expect": {
+  "root_cause": "config_error",
+  "action": "investigate"
+ },
+ "holdout": true
+}

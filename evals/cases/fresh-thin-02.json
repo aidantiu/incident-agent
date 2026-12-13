@@ -1,0 +1,59 @@
+{
+ "id": "fresh-thin-02",
+ "description": "SLO burn (latency); every collector but Git failed (alert-only); the last change is days old",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "thin",
+  "alert-only"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-prod",
+     "sloth_slo": "latency"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "b16c1149 2026-11-28T09:10:00Z ymnw.r: \"podinfo: prod sha-0469b261\" -> sha-0469b261@sha256:0469b261536cfad14b9fe1ddf07fe2629501436faab71b6fba1f0509ddab1018\nb329f585 2026-11-25T09:11:00Z ymnw.r: \"podinfo: prod sha-5f3a4002\" -> sha-5f3a4002@sha256:5f3a40022a773a768382ff02a135336779ea667f90bce0d7c42ad678b8c4e38a\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "b16c11495e18fe8f72399dc73f8c16acc1819f4a",
+   "title": "podinfo: prod sha-0469b261",
+   "author": "ymnw.r",
+   "date": "2026-11-28T09:10:00Z",
+   "tag": "sha-0469b261@sha256:0469b261536cfad14b9fe1ddf07fe2629501436faab71b6fba1f0509ddab1018"
+  },
+  {
+   "sha": "b329f585d22a7ec132079f6f74d7c14acfabb875",
+   "title": "podinfo: prod sha-5f3a4002",
+   "author": "ymnw.r",
+   "date": "2026-11-25T09:11:00Z",
+   "tag": "sha-5f3a4002@sha256:5f3a40022a773a768382ff02a135336779ea667f90bce0d7c42ad678b8c4e38a"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "investigate"
+ },
+ "holdout": true
+}

@@ -1,0 +1,79 @@
+{
+ "id": "fresh-recovered-02",
+ "description": "Latency burn fired; p95 is normal now, nothing failing, no recent change",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "recovered"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-prod",
+     "sloth_slo": "latency"
+    },
+    "annotations": {
+     "summary": "Latency budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-prod",
+   "text": "rollout podinfo-prod: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-prod-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-19190444@sha256:191904440c3a567c054e56ee1831204c422553732b255ad562f7034e54543554\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-prod",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-prod-5d9c7f6b84-r3r3r=0.8 podinfo-prod-5d9c7f6b84-r4r4r=0.7\np95 latency seconds by pod: podinfo-prod-5d9c7f6b84-r3r3r=0.031 podinfo-prod-5d9c7f6b84-r4r4r=0.029\ncontainer restarts by pod: podinfo-prod-5d9c7f6b84-r3r3r=0 podinfo-prod-5d9c7f6b84-r4r4r=0\nmemory working set bytes by pod: podinfo-prod-5d9c7f6b84-r3r3r=21626880 podinfo-prod-5d9c7f6b84-r4r4r=21725184\nmemory limit bytes by pod: podinfo-prod-5d9c7f6b84-r3r3r=67108864 podinfo-prod-5d9c7f6b84-r4r4r=67108864\ncpu throttled ratio by pod: podinfo-prod-5d9c7f6b84-r3r3r=0.30 podinfo-prod-5d9c7f6b84-r4r4r=0.29\ntargets up by pod: podinfo-prod-5d9c7f6b84-r3r3r=1 podinfo-prod-5d9c7f6b84-r4r4r=1\nnode memory used ratio: all=0.73\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/prod/values.yaml",
+   "text": "bded906a 2026-11-28T09:10:00Z ymnw.r: \"podinfo: prod sha-19190444\" -> sha-19190444@sha256:191904440c3a567c054e56ee1831204c422553732b255ad562f7034e54543554\n08c15690 2026-11-25T09:11:00Z ymnw.r: \"podinfo: prod sha-40326864\" -> sha-40326864@sha256:40326864426e084b66d523628dc24168bd22b46420efcc86b662f3fdae8eec6c\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-prod",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "bded906acb8e931c8a8cd43b5fd43756432aa81d",
+   "title": "podinfo: prod sha-19190444",
+   "author": "ymnw.r",
+   "date": "2026-11-28T09:10:00Z",
+   "tag": "sha-19190444@sha256:191904440c3a567c054e56ee1831204c422553732b255ad562f7034e54543554"
+  },
+  {
+   "sha": "08c15690f7eee7ad300abec67f9c30c017fc3c51",
+   "title": "podinfo: prod sha-40326864",
+   "author": "ymnw.r",
+   "date": "2026-11-25T09:11:00Z",
+   "tag": "sha-40326864@sha256:40326864426e084b66d523628dc24168bd22b46420efcc86b662f3fdae8eec6c"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "wait"
+ },
+ "holdout": true
+}

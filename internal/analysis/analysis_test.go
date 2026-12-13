@@ -46,6 +46,8 @@ func TestValidateRejects(t *testing.T) {
 		"empty quote":      func(a *Answer) { a.Evidence = []Citation{{ID: "E2", Quote: ""}} },
 		"quote wrong item": func(a *Answer) { a.Evidence = []Citation{{ID: "E5", Quote: "canary-5xx-ratio failed"}} },
 		"ellipsis quote":   func(a *Answer) { a.Evidence = []Citation{{ID: "E2", Quote: "phase Degraded ... value 0.667"}} },
+		// title of one item, text of another: not what any single item showed
+		"title of other item": func(a *Answer) { a.Evidence = []Citation{{ID: "E5", Quote: "rollout\nlevel=error"}} },
 	}
 	for name, mut := range cases {
 		a := good()
@@ -70,7 +72,7 @@ func TestBadCitationsAreDroppedNotFatal(t *testing.T) {
 	}
 	for _, c := range a.Evidence {
 		it, _ := bundle().ByID(c.ID)
-		if !strings.Contains(squash(it.Text), c.Quote) {
+		if !strings.Contains(squash(it.Title+"\n"+it.Text), c.Quote) {
 			t.Errorf("a kept citation is not verbatim: %+v", c)
 		}
 	}
@@ -81,6 +83,17 @@ func TestBadCitationsAreDroppedNotFatal(t *testing.T) {
 	}
 	if a, _, err := Validate(many, bundle(), Gates{}); err != nil || len(a.Evidence) != MaxCitation {
 		t.Fatalf("at most %d citations kept: %d %v", MaxCitation, len(a.Evidence), err)
+	}
+}
+
+// The model sees each item as its title line, then its text; a quote running from the title into the text is
+// verbatim (the 2026-12-11 baseline run dropped such quotes, 4 of every 5 drops).
+func TestQuoteFromTitleIntoTextIsVerbatim(t *testing.T) {
+	g := good()
+	g.Evidence = []Citation{{ID: "E2", Quote: "rollout\nphase Degraded"}}
+	a, notes, err := Validate(g, bundle(), Gates{RevertAllowed: true})
+	if err != nil || len(a.Evidence) != 1 || len(notes) != 0 {
+		t.Fatalf("%+v %v %v", a.Evidence, notes, err)
 	}
 }
 

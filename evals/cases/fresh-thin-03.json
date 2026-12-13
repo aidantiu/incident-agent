@@ -1,0 +1,66 @@
+{
+ "id": "fresh-thin-03",
+ "description": "SLO burn (availability); every collector but Git failed (logs-only); the last change is days old",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "thin",
+  "logs-only"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "c903bcce 2026-11-28T09:10:00Z ymnw.r: \"podinfo: staging sha-091bbfc6\" -> sha-091bbfc6@sha256:091bbfc680318f076ddc2f4c1e017df57535099fbc66c97d06f8fa9f4c7b0dff\ndae62884 2026-11-25T09:11:00Z ymnw.r: \"podinfo: staging sha-4f2df051\" -> sha-4f2df051@sha256:4f2df051174632ec97b665dcd015c2c69b0b54fa2bdd0dff8526f2320e5dc0d0\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "c903bcce462880d7c3c9c6c45cefeb009448f870",
+   "title": "podinfo: staging sha-091bbfc6",
+   "author": "ymnw.r",
+   "date": "2026-11-28T09:10:00Z",
+   "tag": "sha-091bbfc6@sha256:091bbfc680318f076ddc2f4c1e017df57535099fbc66c97d06f8fa9f4c7b0dff"
+  },
+  {
+   "sha": "dae62884db2208a59e51232cea13aca0b4404ae1",
+   "title": "podinfo: staging sha-4f2df051",
+   "author": "ymnw.r",
+   "date": "2026-11-25T09:11:00Z",
+   "tag": "sha-4f2df051@sha256:4f2df051174632ec97b665dcd015c2c69b0b54fa2bdd0dff8526f2320e5dc0d0"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "investigate"
+ },
+ "holdout": true
+}

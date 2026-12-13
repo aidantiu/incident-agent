@@ -1,0 +1,97 @@
+{
+ "id": "fresh-recovered-03",
+ "description": "Both pods restarted once 20 minutes ago (unknown reason), readiness failed during start-up, all Ready now",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "recovered",
+  "restart"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 2,
+   "source": "kubernetes",
+   "trusted": true,
+   "title": "Rollout, ReplicaSets and AnalysisRuns, podinfo-staging",
+   "text": "rollout podinfo-staging: phase Healthy, message \"\", step 3, replicas 2 ready 2 updated 2\n  condition Healthy=True reason RolloutHealthy: Rollout is healthy\nreplicaset podinfo-staging-5d9c7f6b84: created 2026-12-01T08:00:00Z, replicas 2 ready 2, image ghcr.io/aidantiu/podinfo:sha-b08c8116@sha256:b08c811619ab6a28242d275d964c74c9f0ae0aa9159373d8f4441d2832b6906a\n"
+  },
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: no data\nrequests per second by pod: podinfo-staging-5d9c7f6b84-r5r5r=0.8 podinfo-staging-5d9c7f6b84-r6r6r=0.7\np95 latency seconds by pod: podinfo-staging-5d9c7f6b84-r5r5r=0.024 podinfo-staging-5d9c7f6b84-r6r6r=0.023\ncontainer restarts by pod: podinfo-staging-5d9c7f6b84-r5r5r=1 podinfo-staging-5d9c7f6b84-r6r6r=1\nmemory working set bytes by pod: podinfo-staging-5d9c7f6b84-r5r5r=21626880 podinfo-staging-5d9c7f6b84-r6r6r=21725184\nmemory limit bytes by pod: podinfo-staging-5d9c7f6b84-r5r5r=67108864 podinfo-staging-5d9c7f6b84-r6r6r=67108864\ncpu throttled ratio by pod: podinfo-staging-5d9c7f6b84-r5r5r=0.30 podinfo-staging-5d9c7f6b84-r6r6r=0.29\ntargets up by pod: podinfo-staging-5d9c7f6b84-r5r5r=1 podinfo-staging-5d9c7f6b84-r6r6r=1\nnode memory used ratio: all=0.73\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "44d3e7cc 2026-11-28T09:10:00Z ymnw.r: \"podinfo: staging sha-b08c8116\" -> sha-b08c8116@sha256:b08c811619ab6a28242d275d964c74c9f0ae0aa9159373d8f4441d2832b6906a\n8723124e 2026-11-25T09:11:00Z ymnw.r: \"podinfo: staging sha-a78ed807\" -> sha-a78ed807@sha256:a78ed80710467fce4072c3ce7255924155e982a59dec9f8e77b1ab1c9d78fa2a\n"
+  },
+  {
+   "n": 3,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Warning events, podinfo-staging",
+   "text": "2026-12-11T08:41:02Z Unhealthy Pod/podinfo-staging-5d9c7f6b84-r5r5r: Readiness probe failed: Get \"http://[REDACTED:ipv4]:9898/readyz\": dial tcp [REDACTED:ipv4]:9898: connect: connection refused\n2026-12-11T08:41:03Z Unhealthy Pod/podinfo-staging-5d9c7f6b84-r6r6r: Readiness probe failed: Get \"http://[REDACTED:ipv4]:9898/readyz\": dial tcp [REDACTED:ipv4]:9898: connect: connection refused\n"
+  },
+  {
+   "n": 5,
+   "source": "loki",
+   "trusted": false,
+   "title": "Logs (error level, last 15 minutes), namespace podinfo-staging",
+   "text": "no error-level log lines in the last 15 minutes\n"
+  },
+  {
+   "n": 8,
+   "source": "kubernetes",
+   "trusted": false,
+   "title": "Pods that are not Ready or have restarted, podinfo-staging",
+   "text": "pod podinfo-staging-5d9c7f6b84-r5r5r: phase Running\n  container podinfo ready=true restarts=1 last-terminated=Unknown exitCode=255\npod podinfo-staging-5d9c7f6b84-r6r6r: phase Running\n  container podinfo ready=true restarts=1 last-terminated=Unknown exitCode=255\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "44d3e7cc2adc1486a07f86e2d6ab43011dca38f8",
+   "title": "podinfo: staging sha-b08c8116",
+   "author": "ymnw.r",
+   "date": "2026-11-28T09:10:00Z",
+   "tag": "sha-b08c8116@sha256:b08c811619ab6a28242d275d964c74c9f0ae0aa9159373d8f4441d2832b6906a"
+  },
+  {
+   "sha": "8723124e4f16ef84aa72ca880ef362a33dd28305",
+   "title": "podinfo: staging sha-a78ed807",
+   "author": "ymnw.r",
+   "date": "2026-11-25T09:11:00Z",
+   "tag": "sha-a78ed807@sha256:a78ed80710467fce4072c3ce7255924155e982a59dec9f8e77b1ab1c9d78fa2a"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "wait",
+  "acceptable": [
+   "probe_failure"
+  ]
+ },
+ "holdout": true
+}

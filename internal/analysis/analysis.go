@@ -13,7 +13,7 @@ import (
 )
 
 // PromptVersion is written into every issue footer; change it with the prompt file.
-const PromptVersion = "2026-12-06.1"
+const PromptVersion = "2026-12-11.1"
 
 //go:embed prompt/system.txt
 var SystemPrompt string
@@ -116,8 +116,10 @@ func Validate(a Answer, b evidence.Bundle, g Gates) (Answer, []string, error) {
 		notes = append(notes, "summary truncated")
 	}
 	// Citations are the anti-hallucination check: each must name an existing item and quote it verbatim (whitespace
-	// normalised). A citation that fails is dropped and noted; only verified citations are ever shown. The answer is
-	// refused only when no citation survives.
+	// normalised). The item is matched as the model saw it: its title line, then its text, so a quote that runs from
+	// the title into the text is verbatim too (that was most of the drops in the 2026-12-11 baseline run). A quote with
+	// an ellipsis or any other change is not. A citation that fails is dropped and noted; only verified citations are
+	// ever shown. The answer is refused only when no citation survives.
 	var kept []Citation
 	for _, c := range a.Evidence {
 		it, ok := b.ByID(c.ID)
@@ -127,7 +129,7 @@ func Validate(a Answer, b evidence.Bundle, g Gates) (Answer, []string, error) {
 			notes = append(notes, fmt.Sprintf("citation %q dropped: no such evidence item", c.ID))
 		case q == "":
 			notes = append(notes, fmt.Sprintf("citation %s dropped: empty quote", c.ID))
-		case !strings.Contains(squash(it.Text), q) && !strings.Contains(squash(it.Title), q):
+		case !strings.Contains(squash(it.Title+"\n"+it.Text), q):
 			notes = append(notes, fmt.Sprintf("citation %s dropped: quote not found verbatim in the evidence", c.ID))
 		case len(kept) >= MaxCitation:
 			notes = append(notes, "citations beyond the fifth dropped")

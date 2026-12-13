@@ -216,6 +216,11 @@ func (p *Pipeline) ask(ctx context.Context, r *Result, revertAllowed bool) strin
 		notes = append(notes, "secret-looking text in the model's answer was redacted ("+itoa(red)+" spans)")
 		p.Metrics.Add("incident_agent_model_output_redactions_total", float64(red))
 	}
+	// Without any evidence beyond the alert and Git history, no answer can be more than a guess: cap the confidence.
+	if r.Bundle.Usable() == 0 && v.Confidence != "low" {
+		notes = append(notes, "confidence lowered to low: no evidence beyond the alert and Git history was available")
+		v.Confidence = "low"
+	}
 	r.Answer = &v
 	r.Notes = append(r.Notes, notes...)
 	return ""

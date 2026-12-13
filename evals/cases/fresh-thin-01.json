@@ -1,0 +1,66 @@
+{
+ "id": "fresh-thin-01",
+ "description": "SLO burn (availability); every collector but Git failed (metrics-failed); the last change is days old",
+ "provenance": "authored",
+ "tags": [
+  "fresh-2026-12-11",
+  "thin",
+  "metrics-failed"
+ ],
+ "webhook": {
+  "version": "4",
+  "groupKey": "fresh",
+  "alerts": [
+   {
+    "status": "firing",
+    "labels": {
+     "alertname": "PodinfoErrorBudgetBurn",
+     "severity": "warning",
+     "sloth_service": "podinfo-staging",
+     "sloth_slo": "availability"
+    },
+    "annotations": {
+     "summary": "Error budget burning"
+    },
+    "startsAt": "2026-12-11T09:00:00Z"
+   }
+  ]
+ },
+ "items": [
+  {
+   "n": 4,
+   "source": "prometheus",
+   "trusted": true,
+   "title": "Prometheus, namespace podinfo-staging",
+   "text": "5xx per second by pod: query failed\nrequests per second by pod: query failed\np95 latency seconds by pod: query failed\ncontainer restarts by pod: query failed\n"
+  },
+  {
+   "n": 6,
+   "source": "github",
+   "trusted": true,
+   "title": "Last commits of apps/podinfo/staging/values.yaml",
+   "text": "417232fc 2026-11-28T09:10:00Z ymnw.r: \"podinfo: staging sha-9ef7899b\" -> sha-9ef7899b@sha256:9ef7899b96d631253751a3da993f00af5469c7c9641522a5c87ce94eba8b3c6f\n4329c52e 2026-11-25T09:11:00Z ymnw.r: \"podinfo: staging sha-719ebf68\" -> sha-719ebf68@sha256:719ebf68c9ffb7ba38c6f3e814c064e25d1ed3ebc7baeba83e4501c3f08b2c43\n"
+  }
+ ],
+ "history": [
+  {
+   "sha": "417232fcd775dc0e600b02a312b381a740184053",
+   "title": "podinfo: staging sha-9ef7899b",
+   "author": "ymnw.r",
+   "date": "2026-11-28T09:10:00Z",
+   "tag": "sha-9ef7899b@sha256:9ef7899b96d631253751a3da993f00af5469c7c9641522a5c87ce94eba8b3c6f"
+  },
+  {
+   "sha": "4329c52e5c3c0808876366031cba56a245a3aed9",
+   "title": "podinfo: staging sha-719ebf68",
+   "author": "ymnw.r",
+   "date": "2026-11-25T09:11:00Z",
+   "tag": "sha-719ebf68@sha256:719ebf68c9ffb7ba38c6f3e814c064e25d1ed3ebc7baeba83e4501c3f08b2c43"
+  }
+ ],
+ "expect": {
+  "root_cause": "unknown",
+  "action": "investigate"
+ },
+ "holdout": true
+}
