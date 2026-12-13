@@ -39,7 +39,8 @@ Two tiers, both in CI.
 | 2, model quality | The labelled fault catalogue (45 cases: 7 recorded from real faults on the cluster, the rest authored or derived; a third held out) against the real model | Pull requests that touch the prompt or the evidence (after the owner approves the run), and nightly | Fails below 80% top-1, 5 points under the stored baseline, below 90% verified citations, or when any case could not be run |
 
 Results, with their limits:
-- 83% strict top-1 on the first 35-case catalogue (prompt tuned on it); 70% on 10 held-out cases measured once.
+- 91% strict top-1 and 96% verified citations on the 45-case catalogue (prompt 2026-12-11.1); 83% on the first 35-case catalogue, on which the earlier prompt was tuned.
+- One-tap approval from Telegram, one live run: the tap merged the revert 28 s later and staging was Healthy 54 s after the tap (n = 1; the owner's reaction time is not counted).
 - A weak spot found and fixed: with thin evidence the model blamed a release. On 10 fresh cases written before the fix: 50% before, 90% after (n = 10). Controls with clear causes stayed correct.
 - A deliberately broken prompt (always `node_pressure`) fails the CI gate at 12%; tier 1 alone cannot see it, which is why there are two tiers.
 - Live drills on staging found four defects in the agent that no case had covered (a stale re-sent alert, a revert after Git was already reverted, a 30-minute cooldown, PR reuse); two were fixed with regression variants in tier 1, two are documented limits.
