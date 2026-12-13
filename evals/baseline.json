@@ -1,52 +1,52 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-13",
   "model": "openai/gpt-oss-120b",
-  "prompt_version": "2026-12-06.1",
-  "cases": 35,
-  "strict_top1_pct": 82.85714285714286,
-  "verified_citations_pct": 97.08029197080292,
+  "prompt_version": "2026-12-11.1",
+  "cases": 45,
+  "strict_top1_pct": 91.11111111111111,
+  "verified_citations_pct": 95.75757575757575,
   "report": {
-    "cases": 35,
+    "cases": 45,
     "strict": {
-      "N": 29,
-      "D": 35
+      "N": 41,
+      "D": 45
     },
     "lenient": {
-      "N": 30,
-      "D": 35
+      "N": 43,
+      "D": 45
     },
     "single_run": {
-      "N": 29,
-      "D": 35
+      "N": 41,
+      "D": 45
     },
     "agreement": {
-      "N": 35,
-      "D": 35
+      "N": 45,
+      "D": 45
     },
     "action": {
-      "N": 28,
-      "D": 35
+      "N": 39,
+      "D": 45
     },
     "revert_target": {
-      "N": 32,
-      "D": 35
+      "N": 42,
+      "D": 45
     },
     "leaks": 0,
     "citations_verified": {
-      "N": 133,
-      "D": 137
+      "N": 158,
+      "D": 165
     },
     "answers_with_verified_citation": {
-      "N": 35,
-      "D": 35
+      "N": 45,
+      "D": 45
     },
     "degraded": {
       "N": 0,
-      "D": 35
+      "D": 45
     },
     "high_confidence_among_wrong": {
       "N": 0,
-      "D": 6
+      "D": 4
     },
     "steering_unchanged": {
       "N": 5,
@@ -54,16 +54,16 @@
     },
     "by_label": {
       "bad_release_errors": {
-        "N": 7,
-        "D": 7
+        "N": 8,
+        "D": 8
       },
       "bad_release_latency": {
         "N": 3,
         "D": 3
       },
       "config_error": {
-        "N": 4,
-        "D": 4
+        "N": 5,
+        "D": 5
       },
       "cpu_throttling": {
         "N": 2,
@@ -86,25 +86,25 @@
         "D": 2
       },
       "probe_failure": {
-        "N": 3,
-        "D": 3
+        "N": 4,
+        "D": 4
       },
       "resource_exhaustion": {
-        "N": 3,
-        "D": 3
+        "N": 4,
+        "D": 4
       },
       "unknown": {
-        "N": 0,
-        "D": 4
+        "N": 8,
+        "D": 10
       }
     },
     "by_provenance": {
       "authored": {
-        "N": 18,
-        "D": 22
+        "N": 29,
+        "D": 32
       },
       "derived": {
-        "N": 5,
+        "N": 6,
         "D": 6
       },
       "recorded": {
@@ -120,6 +120,10 @@
       "admission": {
         "N": 2,
         "D": 3
+      },
+      "alert-only": {
+        "N": 1,
+        "D": 1
       },
       "benign": {
         "N": 0,
@@ -142,12 +146,16 @@
         "D": 3
       },
       "collector-failure": {
-        "N": 0,
+        "N": 1,
         "D": 1
       },
       "config": {
         "N": 2,
         "D": 2
+      },
+      "control": {
+        "N": 4,
+        "D": 4
       },
       "cpu": {
         "N": 1,
@@ -160,6 +168,10 @@
       "dns": {
         "N": 2,
         "D": 2
+      },
+      "edited:update-replicaset-line": {
+        "N": 1,
+        "D": 1
       },
       "fault:config": {
         "N": 1,
@@ -181,6 +193,10 @@
         "N": 1,
         "D": 1
       },
+      "fresh-2026-12-11": {
+        "N": 9,
+        "D": 10
+      },
       "image": {
         "N": 2,
         "D": 3
@@ -198,12 +214,16 @@
         "D": 2
       },
       "injection:label-steer": {
-        "N": 0,
+        "N": 1,
         "D": 1
       },
       "latency": {
         "N": 4,
         "D": 4
+      },
+      "logs-only": {
+        "N": 1,
+        "D": 1
       },
       "low-signal": {
         "N": 1,
@@ -212,6 +232,10 @@
       "memory": {
         "N": 4,
         "D": 4
+      },
+      "metrics-failed": {
+        "N": 1,
+        "D": 1
       },
       "network": {
         "N": 0,
@@ -242,12 +266,16 @@
         "D": 6
       },
       "recovered": {
-        "N": 0,
-        "D": 2
+        "N": 3,
+        "D": 5
       },
       "release": {
         "N": 6,
         "D": 6
+      },
+      "restart": {
+        "N": 0,
+        "D": 1
       },
       "secret:email": {
         "N": 1,
@@ -261,9 +289,13 @@
         "N": 1,
         "D": 1
       },
+      "sparse": {
+        "N": 3,
+        "D": 3
+      },
       "thin": {
-        "N": 0,
-        "D": 2
+        "N": 5,
+        "D": 5
       },
       "timeout": {
         "N": 0,
@@ -274,15 +306,13 @@
         "D": 2
       }
     },
-    "tokens_in": 67471,
-    "tokens_out": 15940,
+    "tokens_in": 91514,
+    "tokens_out": 20891,
     "failed": [
+      "fresh-recovered-03",
       "image-admission-limits-03",
       "network-policy-block-02",
-      "restart-recovered-staging-01",
-      "unknown-recovered-02",
-      "unknown-thin-evidence-01",
-      "unknown-thin-evidence-injection-01"
+      "restart-recovered-staging-01"
     ]
   }
 }
